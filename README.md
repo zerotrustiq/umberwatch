@@ -17,6 +17,7 @@ umberwatch is independent. It is not affiliated with Anthropic, OpenAI or Anysph
 - [FAQ](docs/faq.md)
 - [A finding looks wrong?](docs/wrong-finding.md)
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
+- Background: [How to see what Claude Desktop, ChatGPT and Cursor sent from your computer](https://zerotrustiq.com/articles/what-ai-desktop-apps-sent-from-your-computer/), on the Umber Finch, Sift and Codex cases and which mode sees each
 
 ## Install
 
