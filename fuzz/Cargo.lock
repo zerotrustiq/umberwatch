@@ -69,21 +69,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "core"
-version = "0.0.0"
-dependencies = [
- "chrono",
- "percent-encoding",
- "serde",
- "serde_json",
- "sha2",
- "socket2",
- "thiserror",
- "toml",
- "url",
-]
-
-[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -177,8 +162,8 @@ name = "fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
- "record",
- "sources",
+ "umberwatch-record",
+ "umberwatch-sources",
 ]
 
 [[package]]
@@ -504,22 +489,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
-name = "record"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "core",
- "httparse",
- "serde",
- "serde_json",
- "sources",
- "sysinfo",
- "thiserror",
- "url",
-]
-
-[[package]]
 name = "rustix"
 version = "1.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -617,23 +586,6 @@ checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "sources"
-version = "0.0.0"
-dependencies = [
- "chrono",
- "core",
- "object",
- "plist",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
- "toml",
- "url",
 ]
 
 [[package]]
@@ -807,6 +759,54 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "umberwatch-core"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "sha2",
+ "socket2",
+ "thiserror",
+ "toml",
+ "url",
+]
+
+[[package]]
+name = "umberwatch-record"
+version = "0.1.2"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "httparse",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "thiserror",
+ "umberwatch-core",
+ "umberwatch-sources",
+ "url",
+]
+
+[[package]]
+name = "umberwatch-sources"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "object",
+ "plist",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "toml",
+ "umberwatch-core",
+ "url",
+]
 
 [[package]]
 name = "unicode-ident"

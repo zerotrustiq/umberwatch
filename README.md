@@ -25,6 +25,7 @@ umberwatch is independent. It is not affiliated with Anthropic, OpenAI or Anysph
 brew install zerotrustiq/tap/umberwatch                 # macOS, Linux
 scoop bucket add zerotrustiq https://github.com/zerotrustiq/scoop-bucket
 scoop install zerotrustiq/umberwatch                    # Windows
+cargo install umberwatch                                # any OS, needs Rust 1.95+
 ```
 
 Or download the binary for your OS from the [releases page](https://github.com/zerotrustiq/umberwatch/releases) and check it against `SHA256SUMS`. Binaries are not signed with an Apple or Microsoft certificate; [docs/install.md](docs/install.md) has the curl steps that avoid the OS block, and how to build from source.

@@ -10,14 +10,16 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.95"
 license = "PolyForm-Noncommercial-1.0.0"
-publish = false
+publish = true
+repository = "https://github.com/zerotrustiq/umberwatch"
+homepage = "https://github.com/zerotrustiq/umberwatch"
 
 [workspace.dependencies]
-core = { path = "crates/core" }
+core_lib = { path = "crates/core", package = "umberwatch-core", version = "0.1.2" }
 anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 clap = { version = "4", features = ["derive"] }
@@ -36,10 +38,10 @@ httparse = "1.10"
 base64 = "0.22"
 sha2 = "0.10"
 tempfile = "3"
-sources = { path = "crates/sources" }
-record = { path = "crates/record" }
-intercept = { path = "crates/intercept" }
-owner = { path = "crates/owner" }
+sources = { path = "crates/sources", package = "umberwatch-sources", version = "0.1.2" }
+record = { path = "crates/record", package = "umberwatch-record", version = "0.1.2" }
+intercept = { path = "crates/intercept", package = "umberwatch-intercept", version = "0.1.2" }
+owner = { path = "crates/owner", package = "umberwatch-owner", version = "0.1.2" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

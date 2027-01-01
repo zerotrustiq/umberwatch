@@ -1,4 +1,4 @@
-//! Vendor check and the offline alias fallback, both from `rules/signatures.toml`.
+//! Vendor check and the offline alias fallback, both from `crates/core/rules/signatures.toml`.
 
 use core_lib::matcher::under;
 use core_lib::signatures::Signatures;

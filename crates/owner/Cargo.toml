@@ -1,17 +1,24 @@
 [package]
-name = "owner"
+name = "umberwatch-owner"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+license-file = "../../LICENSE"
 publish.workspace = true
+description = "Finds who owns a host for umberwatch: cached certificate, DNS and TLS lookups."
+repository.workspace = true
+homepage.workspace = true
+
+[lib]
+name = "owner"
 
 [lints]
 workspace = true
 
 [dependencies]
 chrono.workspace = true
-core.workspace = true
+core_lib.workspace = true
 hickory-resolver = "0.26.4"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 thiserror.workspace = true

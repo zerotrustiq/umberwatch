@@ -12,8 +12,8 @@ crates/record     NetLog recording and app relaunch
 crates/intercept  local proxy, session certificate authority, --system redirect
 crates/cli        the umberwatch binary and reports
 helpers/windows-redirect  separate WinDivert helper (LGPL), not part of the workspace
-rules/signatures.toml     trackers, storage keys, code strings and vendors
-apps.toml         where each app is installed, per OS
+crates/core/rules/signatures.toml  trackers, storage keys, code strings and vendors
+crates/core/apps.toml     where each app is installed, per OS
 ```
 
 ## Commands
@@ -36,8 +36,8 @@ CI runs all of these on Linux, macOS and Windows for every pull request.
 - Never write into an app's install or data folders. Copy cache and database files to a temp folder before opening them.
 - Every source returns a `Coverage` record, even when it found nothing. Each finding has exactly one evidence level, never upgraded. Never print "clean", "safe" or "nothing was sent".
 - Every new field or source gets a seeded-secret case in the redaction test.
-- OS-specific code goes only behind the `Platform` trait. App paths go in `apps.toml`, not in code.
-- Rules go in `rules/signatures.toml`, each with an `evidence_url`.
+- OS-specific code goes only behind the `Platform` trait. App paths go in `crates/core/apps.toml`, not in code.
+- Rules go in `crates/core/rules/signatures.toml`, each with an `evidence_url`.
 - No GPL or LGPL code in the main binary (`cargo deny` checks this). `unsafe_code` is forbidden.
 - Library crates use `thiserror`; the `cli` crate uses `anyhow`. Never discard a `Result` with `let _ =`.
 

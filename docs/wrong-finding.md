@@ -12,7 +12,7 @@ Open an issue on the umberwatch GitHub repository with:
 
 ## What happens next
 
-1. The report is checked against the rule or code that produced it: `rules/signatures.toml` for trackers, code strings and local traces (every entry cites an `evidence_url`), or the source reader in the code.
+1. The report is checked against the rule or code that produced it: `crates/core/rules/signatures.toml` for trackers, code strings and local traces (every entry cites an `evidence_url`), or the source reader in the code.
 2. If the finding is wrong, a test that reproduces it is added first, then the rule or code is fixed so the test passes.
 3. The fix ships in the next release: a new version tag builds the binaries and `SHA256SUMS` in CI. The release notes name the wrong finding, which versions showed it, and what changed.
 4. The issue is answered with the release that fixes it. Re-run umberwatch with that release to get a corrected report.

@@ -55,7 +55,7 @@ Captured requests are written to `raw/requests.jsonl` as they arrive, so a crash
 
 ## Owners
 
-For each host, umberwatch names the company behind it from the rules file (`rules/signatures.toml`), the certificate the cache kept, or live DNS and certificate lookups. The live certificate is fetched only while the owner is still unknown. `--offline` skips the live lookups.
+For each host, umberwatch names the company behind it from the rules file (`crates/core/rules/signatures.toml`), the certificate the cache kept, or live DNS and certificate lookups. The live certificate is fetched only while the owner is still unknown. `--offline` skips the live lookups.
 
 ## Redaction
 
@@ -63,4 +63,4 @@ Before any report is written, values are redacted by default: only known safe fi
 
 ## Rules
 
-Trackers, storage keys, code strings and vendors are data in `rules/signatures.toml`, not code. Each entry cites an `evidence_url`. To report a rule that is wrong, see [A finding looks wrong?](wrong-finding.md).
+Trackers, storage keys, code strings and vendors are data in `crates/core/rules/signatures.toml`, not code. Each entry cites an `evidence_url`. To report a rule that is wrong, see [A finding looks wrong?](wrong-finding.md).

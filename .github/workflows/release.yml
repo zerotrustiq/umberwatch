@@ -80,7 +80,7 @@ jobs:
         if: matrix.name == 'linux'
         run: |
           sudo apt-get update && sudo apt-get install -y musl-tools file
-          cargo build --release --locked -p cli --target "$TARGET"
+          cargo build --release --locked -p umberwatch --target "$TARGET"
           mkdir -p dist
           out="dist/umberwatch-$TARGET"
           cp "target/$TARGET/release/umberwatch" "$out"
@@ -97,7 +97,7 @@ jobs:
           if [ "$TARGET" = x86_64-apple-darwin ]; then
             sudo softwareupdate --install-rosetta --agree-to-license
           fi
-          cargo build --release --locked -p cli --target "$TARGET"
+          cargo build --release --locked -p umberwatch --target "$TARGET"
           mkdir -p dist
           out="dist/umberwatch-$TARGET"
           cp "target/$TARGET/release/umberwatch" "$out"
@@ -110,7 +110,7 @@ jobs:
         if: matrix.name == 'windows'
         shell: pwsh
         run: |
-          cargo build --release --locked -p cli --target $env:TARGET
+          cargo build --release --locked -p umberwatch --target $env:TARGET
           if ($LASTEXITCODE -ne 0) { throw "build failed" }
           $exe = "target\$env:TARGET\release\umberwatch.exe"
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath

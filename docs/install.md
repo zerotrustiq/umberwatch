@@ -64,7 +64,7 @@ Download the new copy and `mv` it over the old path. Don't `cp` over the old bin
 With Rust installed (the toolchain version is pinned in `rust-toolchain.toml`; the minimum is 1.95):
 
 ```sh
-cargo install --git https://github.com/zerotrustiq/umberwatch cli
+cargo install umberwatch
 # or, in a clone:
 cargo build --release   # binary: target/release/umberwatch
 ```

@@ -1,4 +1,4 @@
-//! `rules/signatures.toml`: schema, embedding and load-time checks.
+//! `crates/core/rules/signatures.toml`: schema, embedding and load-time checks.
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use crate::FieldKind;
 
-const SIGNATURES_TOML: &str = include_str!("../../../rules/signatures.toml");
+const SIGNATURES_TOML: &str = include_str!("../rules/signatures.toml");
 
 #[derive(Debug, thiserror::Error)]
 pub enum SignatureError {

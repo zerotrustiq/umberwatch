@@ -1,10 +1,20 @@
 [package]
-name = "cli"
+name = "umberwatch"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+license-file = "../../LICENSE"
 publish.workspace = true
+description = "See what Claude, ChatGPT and Cursor sent from your machine."
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords = ["privacy", "ai", "network", "audit", "electron"]
+categories = ["command-line-utilities", "network-programming"]
+
+[lib]
+name = "cli"
 
 [[bin]]
 name = "umberwatch"
@@ -15,7 +25,7 @@ anstream.workspace = true
 anstyle.workspace = true
 anyhow.workspace = true
 clap.workspace = true
-core.workspace = true
+core_lib.workspace = true
 intercept.workspace = true
 owner.workspace = true
 record.workspace = true

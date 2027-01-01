@@ -85,7 +85,7 @@ fn der_reader_rejects_bad_input() {
     }
 }
 
-/// Live network; run by hand: `cargo nextest run -p owner --run-ignored only`.
+/// Live network; run by hand: `cargo nextest run -p umberwatch-owner --run-ignored only`.
 #[test]
 #[ignore = "live DNS and TLS"]
 fn live_sift_host() {

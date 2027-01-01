@@ -1,17 +1,24 @@
 [package]
-name = "sources"
+name = "umberwatch-sources"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+license-file = "../../LICENSE"
 publish.workspace = true
+description = "App discovery and on-disk readers for umberwatch: HTTP cache, asar, install snapshot and Codex home."
+repository.workspace = true
+homepage.workspace = true
+
+[lib]
+name = "sources"
 
 [lints]
 workspace = true
 
 [dependencies]
 chrono.workspace = true
-core.workspace = true
+core_lib.workspace = true
 object.workspace = true
 plist.workspace = true
 serde.workspace = true

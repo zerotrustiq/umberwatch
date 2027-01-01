@@ -13,8 +13,8 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-record = { path = "../crates/record" }
-sources = { path = "../crates/sources" }
+record = { path = "../crates/record", package = "umberwatch-record" }
+sources = { path = "../crates/sources", package = "umberwatch-sources" }
 
 [[bin]]
 name = "vs_versioninfo"

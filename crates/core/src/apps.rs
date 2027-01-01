@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use crate::CoreError;
 
-const APPS_TOML: &str = include_str!("../../../apps.toml");
+const APPS_TOML: &str = include_str!("../apps.toml");
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -1,10 +1,17 @@
 [package]
-name = "record"
+name = "umberwatch-record"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+license-file = "../../LICENSE"
 publish.workspace = true
+description = "NetLog recording and app relaunch for umberwatch."
+repository.workspace = true
+homepage.workspace = true
+
+[lib]
+name = "record"
 
 [lints]
 workspace = true
@@ -12,7 +19,7 @@ workspace = true
 [dependencies]
 base64.workspace = true
 chrono.workspace = true
-core.workspace = true
+core_lib.workspace = true
 httparse.workspace = true
 serde.workspace = true
 serde_json.workspace = true

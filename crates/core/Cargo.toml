@@ -1,10 +1,14 @@
 [package]
-name = "core"
+name = "umberwatch-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+license-file = "../../LICENSE"
 publish.workspace = true
+description = "Shared types for umberwatch: evidence levels, coverage, rules, redaction and the platform trait."
+repository.workspace = true
+homepage.workspace = true
 
 [lib]
 name = "core_lib"

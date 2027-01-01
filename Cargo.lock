@@ -260,46 +260,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
-name = "cli"
-version = "0.1.1"
-dependencies = [
- "anstream",
- "anstyle",
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "clap",
- "core",
- "intercept",
- "owner",
- "record",
- "rustls",
- "serde_json",
- "sources",
- "tempfile",
-]
-
-[[package]]
 name = "colorchoice"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
-
-[[package]]
-name = "core"
-version = "0.1.1"
-dependencies = [
- "chrono",
- "percent-encoding",
- "serde",
- "serde_json",
- "sha2",
- "socket2",
- "tempfile",
- "thiserror",
- "toml",
- "url",
-]
 
 [[package]]
 name = "core-foundation"
@@ -864,36 +828,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "intercept"
-version = "0.1.1"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "chrono",
- "core",
- "http",
- "http-body-util",
- "httparse",
- "hyper",
- "hyper-util",
- "rcgen",
- "record",
- "ring",
- "rustls",
- "rustls-platform-verifier",
- "serde",
- "serde_json",
- "socket2",
- "sources",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-rustls",
- "toml",
- "url",
-]
-
-[[package]]
 name = "ipconfig"
 version = "0.3.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1185,18 +1119,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
-name = "owner"
-version = "0.1.1"
-dependencies = [
- "chrono",
- "core",
- "hickory-resolver",
- "rustls",
- "thiserror",
- "tokio",
-]
-
-[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1350,23 +1272,6 @@ dependencies = [
  "time",
  "x509-parser",
  "yasna",
-]
-
-[[package]]
-name = "record"
-version = "0.1.1"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "core",
- "httparse",
- "serde",
- "serde_json",
- "sources",
- "sysinfo",
- "tempfile",
- "thiserror",
- "url",
 ]
 
 [[package]]
@@ -1655,24 +1560,6 @@ checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "sources"
-version = "0.1.1"
-dependencies = [
- "chrono",
- "core",
- "object",
- "owner",
- "plist",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
- "toml",
- "url",
 ]
 
 [[package]]
@@ -1974,6 +1861,119 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "umberwatch"
+version = "0.1.2"
+dependencies = [
+ "anstream",
+ "anstyle",
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "clap",
+ "rustls",
+ "serde_json",
+ "tempfile",
+ "umberwatch-core",
+ "umberwatch-intercept",
+ "umberwatch-owner",
+ "umberwatch-record",
+ "umberwatch-sources",
+]
+
+[[package]]
+name = "umberwatch-core"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "sha2",
+ "socket2",
+ "tempfile",
+ "thiserror",
+ "toml",
+ "url",
+]
+
+[[package]]
+name = "umberwatch-intercept"
+version = "0.1.2"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "chrono",
+ "http",
+ "http-body-util",
+ "httparse",
+ "hyper",
+ "hyper-util",
+ "rcgen",
+ "ring",
+ "rustls",
+ "rustls-platform-verifier",
+ "serde",
+ "serde_json",
+ "socket2",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-rustls",
+ "toml",
+ "umberwatch-core",
+ "umberwatch-record",
+ "umberwatch-sources",
+ "url",
+]
+
+[[package]]
+name = "umberwatch-owner"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "hickory-resolver",
+ "rustls",
+ "thiserror",
+ "tokio",
+ "umberwatch-core",
+]
+
+[[package]]
+name = "umberwatch-record"
+version = "0.1.2"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "httparse",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tempfile",
+ "thiserror",
+ "umberwatch-core",
+ "umberwatch-sources",
+ "url",
+]
+
+[[package]]
+name = "umberwatch-sources"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "object",
+ "plist",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "toml",
+ "umberwatch-core",
+ "umberwatch-owner",
+ "url",
+]
 
 [[package]]
 name = "unicode-ident"

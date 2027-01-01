@@ -159,7 +159,7 @@ jobs:
               "https://raw.githubusercontent.com/DavidBellamy/claude-sift-beacon-evidence/$SIFT_COMMIT/$f"
           done
           echo "UMBERWATCH_SIFT_DIR=$dir" >> "$GITHUB_ENV"
-      - run: cargo test -p sources --test golden_sift -- --nocapture
+      - run: cargo test -p umberwatch-sources --test golden_sift -- --nocapture
 
   # --offline makes zero network attempts. The privileged `unshare --net` avoids Ubuntu 24.04's
   # AppArmor limit on `unshare -U`; strace -u runs the test as the normal user (FR-9).
@@ -175,10 +175,10 @@ jobs:
       - run: command -v strace || { sudo apt-get update && sudo apt-get install -y strace; }
       - name: Build the offline test binary and umberwatch
         run: |
-          cargo test -p cli --test offline --no-run 2>&1 | tee build.txt
+          cargo test -p umberwatch --test offline --no-run 2>&1 | tee build.txt
           grep -o 'target/debug/deps/offline-[0-9a-f]*' build.txt | head -n 1 > bin.txt
           test -s bin.txt
-          cargo build -p cli
+          cargo build -p umberwatch
       - name: Offline test with no network, under strace
         run: |
           sudo unshare --net strace -f -u "$(id -un)" -e trace=socket,connect,sendto,sendmsg \
@@ -217,7 +217,7 @@ jobs:
       - name: Probe cache from Chrome, then the probe test
         run: |
           cache="$(tests/fixtures/probe/run.sh "$RUNNER_TEMP/probe-profile")"
-          UMBERWATCH_PROBE_CACHE="$cache" cargo test -p sources --test probe -- --nocapture
+          UMBERWATCH_PROBE_CACHE="$cache" cargo test -p umberwatch-sources --test probe -- --nocapture
 
   # record --intercept end to end: Electron with the intercept fixture as its app, installed at the
   # claude-desktop Linux path, driven under a virtual display. sudo for update-ca-certificates.
@@ -245,7 +245,7 @@ jobs:
           sudo cp tests/fixtures/electron/intercept/* /usr/lib/claude-desktop/resources/app/
           test -x /usr/lib/claude-desktop/claude-desktop
       - name: End-to-end intercept test
-        run: UMBERWATCH_E2E_ELECTRON=1 xvfb-run -a cargo test -p cli --test intercept_e2e -- --nocapture
+        run: UMBERWATCH_E2E_ELECTRON=1 xvfb-run -a cargo test -p umberwatch --test intercept_e2e -- --nocapture
 
   # record --system end to end inside a network namespace. The test runs as root under
   # `sudo unshare --net` and drives umberwatch as the runner user, which then uses sudo itself.
@@ -260,7 +260,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/rust
       - run: sudo apt-get update && sudo apt-get install -y nftables curl libnss3-tools
-      - run: cargo test -p cli --test system_e2e --no-run
+      - run: cargo test -p umberwatch --test system_e2e --no-run
       - name: End-to-end system test in a network namespace
         run: |
           test_bin="$(ls -t target/debug/deps/system_e2e-* | grep -v '\.d$' | head -n 1)"

@@ -10,8 +10,30 @@ allow = [
     "Zlib",
     "CDLA-Permissive-2.0",
 ]
-# Our own crates (publish = false) carry the project license, PolyForm Noncommercial.
-private = { ignore = true }
+# Our own crates carry the project license, PolyForm Noncommercial. Allowed for them only, never globally.
+[[licenses.exceptions]]
+crate = "umberwatch"
+allow = ["PolyForm-Noncommercial-1.0.0"]
+
+[[licenses.exceptions]]
+crate = "umberwatch-core"
+allow = ["PolyForm-Noncommercial-1.0.0"]
+
+[[licenses.exceptions]]
+crate = "umberwatch-intercept"
+allow = ["PolyForm-Noncommercial-1.0.0"]
+
+[[licenses.exceptions]]
+crate = "umberwatch-owner"
+allow = ["PolyForm-Noncommercial-1.0.0"]
+
+[[licenses.exceptions]]
+crate = "umberwatch-record"
+allow = ["PolyForm-Noncommercial-1.0.0"]
+
+[[licenses.exceptions]]
+crate = "umberwatch-sources"
+allow = ["PolyForm-Noncommercial-1.0.0"]
 
 [advisories]
 ignore = [
