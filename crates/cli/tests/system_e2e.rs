@@ -82,7 +82,11 @@ fn servers(dir: &Path) -> CertificateDer<'static> {
                 let Ok(conn) = rustls::ServerConnection::new(cfg) else {
                     return;
                 };
-                answer(&mut StreamOwned::new(conn, &mut s));
+                let mut tls = StreamOwned::new(conn, &mut s);
+                answer(&mut tls);
+                // End with close_notify: a rustls client reading to the end fails without it.
+                tls.conn.send_close_notify();
+                let _closed = tls.flush().is_ok();
             });
         }
     });
