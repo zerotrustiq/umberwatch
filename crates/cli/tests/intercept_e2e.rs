@@ -53,6 +53,22 @@ fn upstream(dir: &Path) -> u16 {
                 while !head.ends_with(b"\r\n\r\n") && tls.read_exact(&mut byte).is_ok() {
                     head.push(byte[0]);
                 }
+                // Read the whole body before answering, so a held request (the fixture's
+                // /node-direct) keeps its connection open until it ends.
+                let lower = String::from_utf8_lossy(&head).to_ascii_lowercase();
+                if lower.contains("transfer-encoding: chunked") {
+                    let mut tail = Vec::new();
+                    while !tail.ends_with(b"0\r\n\r\n") && tls.read_exact(&mut byte).is_ok() {
+                        tail.push(byte[0]);
+                    }
+                } else if let Some(len) = lower
+                    .lines()
+                    .find_map(|l| l.strip_prefix("content-length:"))
+                    .and_then(|v| v.trim().parse::<usize>().ok())
+                {
+                    let mut body = vec![0u8; len];
+                    let _read = tls.read_exact(&mut body).is_ok();
+                }
                 let _answered = tls
                     .write_all(
                         b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
