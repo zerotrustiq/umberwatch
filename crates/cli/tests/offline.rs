@@ -1,5 +1,5 @@
 //! `--offline` proof (Phase 4 Task 3). This test makes no lookup; CI runs its binary inside a network
-//! namespace under strace and fails on any AF_INET/AF_INET6 socket or resolver connect (.circleci/config.yml).
+//! namespace under strace and fails on any AF_INET/AF_INET6 socket or resolver connect (.github/workflows/ci.yml).
 
 use std::path::PathBuf;
 

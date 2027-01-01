@@ -1,4 +1,4 @@
-//! Phase 7 Task 6.2, end to end on Linux CI inside `sudo unshare --net` (see .circleci/config.yml):
+//! Phase 7 Task 6.2, end to end on Linux CI inside `sudo unshare --net` (see .github/workflows/ci.yml):
 //! the real `umberwatch record --system --yes`, run as the CI user, against fixture servers on the
 //! dummy address 10.99.0.1. Five clients: a captured HTTPS POST, a client that trusts only its own CA
 //! (passed through, then answered on retry), a UDP 443 send (QUIC counter 1), a client in the
@@ -197,7 +197,7 @@ fn record_system_end_to_end() {
         std::env::var_os("UMBERWATCH_E2E_SYSTEM"),
         std::env::var("UMBERWATCH_E2E_USER"),
     ) else {
-        eprintln!("skipped: runs in CI inside sudo unshare --net (see .circleci/config.yml)");
+        eprintln!("skipped: runs in CI inside sudo unshare --net (see .github/workflows/ci.yml)");
         return;
     };
     let dir = tempfile::tempdir().unwrap();
@@ -212,7 +212,17 @@ fn record_system_end_to_end() {
     let mut own = RootCertStore::empty();
     own.add(fixture_ca.clone()).unwrap();
     assert!(!post(own.clone(), "/own-ca"));
-    assert!(post(own, "/own-ca"), "no answer on retry");
+    if !post(own, "/own-ca") {
+        // Stop the session so its report (passed-through hosts, relay notes) shows why.
+        child.stdin.take().unwrap().write_all(b"\n").unwrap();
+        out.read_to_string(&mut text).unwrap();
+        let _exited = child.wait().is_ok();
+        let report = std::fs::read_to_string(
+            line_value(&text, "Share folder (redacted): ").join("report.md"),
+        )
+        .unwrap_or_default();
+        panic!("no answer on retry\n{text}\n{report}");
+    }
     // 3. One UDP 443 send, rejected by the rules.
     let udp = UdpSocket::bind("0.0.0.0:0").unwrap();
     let _sent = udp.send_to(b"quic", (ADDR, 443)).is_ok();

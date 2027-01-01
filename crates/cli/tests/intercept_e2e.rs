@@ -78,7 +78,7 @@ fn line_value(out: &str, prefix: &str) -> PathBuf {
 fn record_intercept_end_to_end() {
     if std::env::var_os("UMBERWATCH_E2E_ELECTRON").is_none() {
         eprintln!(
-            "skipped: set UMBERWATCH_E2E_ELECTRON=1 after installing the intercept fixture (see .circleci/config.yml)"
+            "skipped: set UMBERWATCH_E2E_ELECTRON=1 after installing the intercept fixture (see .github/workflows/ci.yml)"
         );
         return;
     }
