@@ -2,7 +2,24 @@
 
 Binaries are on the [GitHub releases page](https://github.com/zerotrustiq/umberwatch/releases), with a `SHA256SUMS` file. They are not signed with an Apple or Microsoft certificate.
 
-## With curl (recommended)
+## With a package manager
+
+macOS (Apple silicon and Intel) and Linux (x86_64), with [Homebrew](https://github.com/zerotrustiq/homebrew-tap):
+
+```sh
+brew install zerotrustiq/tap/umberwatch
+```
+
+Windows, with [Scoop](https://github.com/zerotrustiq/scoop-bucket):
+
+```powershell
+scoop bucket add zerotrustiq https://github.com/zerotrustiq/scoop-bucket
+scoop install zerotrustiq/umberwatch
+```
+
+Both check the release's SHA-256 before installing. `record --system` on Windows still needs the helper zip (see below).
+
+## With curl
 
 curl downloads are not quarantined on macOS and get no Mark of the Web on Windows, so the OS does not block them. Check the hash before you run the file.
 
