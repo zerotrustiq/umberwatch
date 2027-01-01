@@ -22,6 +22,10 @@ pub enum SignatureError {
     Empty(String),
     #[error("local_trace {0} path must be relative and stay inside the app's home")]
     BadPath(String),
+    #[error("log_marker {0} has a version that is not digits and dots, with an optional final .*")]
+    BadVersion(String),
+    #[error("storage_key {0} origin and key must be printable ASCII")]
+    NotAscii(String),
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -37,6 +41,70 @@ pub struct Signatures {
     pub local_trace: Vec<LocalTrace>,
     #[serde(default)]
     pub pinned_hosts: Vec<PinnedHost>,
+    #[serde(default)]
+    pub log_marker: Vec<LogMarker>,
+    #[serde(default)]
+    pub storage_key: Vec<StorageKey>,
+}
+
+/// A Local Storage key an app's web code writes, read from each data folder's `Local Storage/leveldb`.
+/// Only the time at the end of the value is reported; the rest can hold an account ID.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StorageKey {
+    pub id: String,
+    #[serde(default)]
+    pub apps: Vec<String>,
+    /// Serialized origin, e.g. `https://claude.ai`.
+    pub origin: String,
+    /// The script's key name.
+    pub key: String,
+    /// What the value's presence means, as a fact.
+    pub meaning: String,
+    /// What the time in the value is, e.g. "next run planned for".
+    pub time_label: String,
+    /// What the value's absence does not show, when the source states it.
+    pub absent_note: Option<String>,
+    #[serde(default)]
+    pub evidence_url: Vec<String>,
+}
+
+/// A helper the app logs as `[<module>] worker forked`, and the app versions that shipped it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LogMarker {
+    pub id: String,
+    #[serde(default)]
+    pub apps: Vec<String>,
+    pub module: String,
+    /// What the line's presence means, as a fact.
+    pub meaning: String,
+    /// Versions that shipped the module: exact, or `x.y.*` for any last number.
+    pub versions: Vec<String>,
+    #[serde(default)]
+    pub evidence_url: Vec<String>,
+}
+
+impl LogMarker {
+    /// True when `version` is one of the versions that shipped the module.
+    pub fn affected(&self, version: &str) -> bool {
+        self.versions.iter().any(|p| match p.strip_suffix(".*") {
+            Some(prefix) => version
+                .strip_prefix(prefix)
+                .and_then(|rest| rest.strip_prefix('.'))
+                .is_some_and(|last| !last.is_empty() && last.bytes().all(|b| b.is_ascii_digit())),
+            None => p == version,
+        })
+    }
+}
+
+/// Digits and dots, no empty part, with an optional final `.*`.
+fn valid_version(pattern: &str) -> bool {
+    let exact = pattern.strip_suffix(".*").unwrap_or(pattern);
+    !exact.is_empty()
+        && exact
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Hosts known to reject a certificate from another CA: intercept passes them through from the first connection.
@@ -64,20 +132,32 @@ pub struct CodeString {
     pub evidence_url: Vec<String>,
 }
 
-/// A folder an app leaves on disk, relative to the app's home from `apps.toml`. Only its metadata is read.
+/// A folder or file an app leaves on disk, relative to one of the app's folders from `apps.toml`.
+/// Only its metadata is read.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LocalTrace {
     pub id: String,
     #[serde(default)]
     pub apps: Vec<String>,
+    pub base: TraceBase,
     pub path: String,
-    /// What the folder's presence means, as a fact.
+    /// What the trace's presence means, as a fact.
     pub meaning: String,
+    /// What the trace's absence does not show, when the source states it.
+    pub absent_note: Option<String>,
     /// How many days the app keeps the files, when the source states it.
     pub keep_days: Option<u32>,
     #[serde(default)]
     pub evidence_url: Vec<String>,
+}
+
+/// The `apps.toml` folder a trace's path is relative to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TraceBase {
+    CodexHome,
+    Data,
 }
 
 /// True when an entry with this `apps` list applies to `app`; empty means every app.
@@ -152,7 +232,9 @@ impl Signatures {
             .map(|t| (&t.id, &t.evidence_url))
             .chain(sigs.code_string.iter().map(|c| (&c.id, &c.evidence_url)))
             .chain(sigs.local_trace.iter().map(|l| (&l.id, &l.evidence_url)))
-            .chain(sigs.pinned_hosts.iter().map(|p| (&p.id, &p.evidence_url)));
+            .chain(sigs.pinned_hosts.iter().map(|p| (&p.id, &p.evidence_url)))
+            .chain(sigs.log_marker.iter().map(|m| (&m.id, &m.evidence_url)))
+            .chain(sigs.storage_key.iter().map(|k| (&k.id, &k.evidence_url)));
         for (id, urls) in entries {
             if urls.iter().all(|u| u.trim().is_empty()) {
                 return Err(SignatureError::MissingEvidence(id.clone()));
@@ -174,6 +256,23 @@ impl Signatures {
         for c in &sigs.code_string {
             if c.strings.is_empty() || c.strings.iter().any(String::is_empty) {
                 return Err(SignatureError::Empty(c.id.clone()));
+            }
+        }
+        for m in &sigs.log_marker {
+            if m.module.is_empty() || m.versions.is_empty() {
+                return Err(SignatureError::Empty(m.id.clone()));
+            }
+            if !m.versions.iter().all(|v| valid_version(v)) {
+                return Err(SignatureError::BadVersion(m.id.clone()));
+            }
+        }
+        for k in &sigs.storage_key {
+            if k.origin.is_empty() || k.key.is_empty() || k.time_label.is_empty() {
+                return Err(SignatureError::Empty(k.id.clone()));
+            }
+            let printable = |s: &str| s.bytes().all(|b| b.is_ascii_graphic());
+            if !printable(&k.origin) || !printable(&k.key) {
+                return Err(SignatureError::NotAscii(k.id.clone()));
             }
         }
         for l in &sigs.local_trace {

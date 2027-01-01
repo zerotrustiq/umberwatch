@@ -13,6 +13,9 @@ Scan does not start or stop any app. It reads:
 
 - the HTTP cache: each stored request, its status and date, and the certificate and DNS aliases the cache kept for each host;
 - every `.asar` archive: whether its header matches the hash the app ships, and whether known code strings are present;
+- for Claude Desktop, the Umber Finch records in its data folder (`umber-finch.json`, `umber-finch-2.json`, `umber-finch-3.json`), which show how far that device check got. Only each file's size and modified date are read, never its contents;
+- for Claude Desktop, its `main.log` files, for the `[umber-finch] worker forked` line the app writes when that module starts, and the app versions started. Only times, counts and version numbers are reported, never other log text. When the logs cover a version that shipped the module and show other helpers starting but not this one, the report says no evidence was found for those dates only;
+- for Claude Desktop, its Local Storage (`Local Storage/leveldb` in the data folder), for the two Glistening Summit values: `cai_glistening_summit.next` (the check started) and `cai_glistening_summit.last` (it prepared a report, single sign-on logins only). The files are read from a copy. Only the times in the values are reported, never the values, which can hold your account ID. Neither value shows the server accepted a report;
 - a snapshot of the install folder (path, size and SHA-256 of every file), compared with the one from your last scan. The first scan saves a baseline. Snapshots are kept in `~/.umberwatch/snapshots/<app>/`.
 
 Options: `--offline` (no DNS or certificate lookups).

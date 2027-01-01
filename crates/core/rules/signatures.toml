@@ -52,16 +52,101 @@ evidence_url = ["https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass"]
 apps = ["chatgpt-desktop"]
 strings = ["codex_turn_diff_event"]
 
-# Local traces: folders an app leaves on disk, relative to the app's home (apps.toml). Only the folder's
-# file count, total size and dates are read; the files are never opened.
+# Local traces: folders or files an app leaves on disk, relative to its Codex home (base = "codex_home")
+# or each data folder (base = "data") in apps.toml. Only file count, size and dates are read; the files
+# are never opened.
 
 [[local_trace]]
 id = "codex-turn-diff-snapshots"
 evidence_url = ["https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass"]
 apps = ["chatgpt-desktop"]
+base = "codex_home"
 path = "turn-diff-snapshots/checkpoints"
 meaning = "the diff feature saved workspace snapshots on this machine"
 keep_days = 7
+
+# Umber Finch device check (Claude Desktop, 15 to 27 Dec 2026). The records can hold keys and an account ID hash.
+[[local_trace]]
+id = "umber-finch-started"
+evidence_url = [
+    "https://github.com/LayoutXML/Umber-Finch-check",
+    "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude",
+]
+apps = ["claude-desktop"]
+base = "data"
+path = "umber-finch.json"
+meaning = "Claude Desktop asked Anthropic's server whether to run the Umber Finch device check; this alone does not show the check ran or that a report was sent"
+
+[[local_trace]]
+id = "umber-finch-activated"
+evidence_url = ["https://github.com/LayoutXML/Umber-Finch-check"]
+apps = ["claude-desktop"]
+base = "data"
+path = "umber-finch-2.json"
+meaning = "the server sent the key that unlocks the Umber Finch device check (macOS attestation step); this does not show a report was sent"
+absent_note = "written only on macOS and only when the server asks for it, so its absence does not show the check was not activated"
+
+[[local_trace]]
+id = "umber-finch-report"
+evidence_url = ["https://github.com/LayoutXML/Umber-Finch-check"]
+apps = ["claude-desktop"]
+base = "data"
+path = "umber-finch-3.json"
+meaning = "the server accepted an Umber Finch device check report from this machine; this does not show what the report held"
+absent_note = "written only when the server asks for it, so its absence does not show no report was sent"
+
+# The app logs `[umber-finch] worker forked` when the module starts, which needs the server's key; other
+# helpers log the same line shape. 20.5529.0 (Windows) is left out: one user's report, not independently
+# confirmed (https://github.com/LayoutXML/Umber-Finch-check/issues/7).
+[[log_marker]]
+id = "umber-finch-worker-forked"
+evidence_url = ["https://github.com/LayoutXML/Umber-Finch-check"]
+apps = ["claude-desktop"]
+module = "umber-finch"
+meaning = "Claude Desktop logged that the Umber Finch device check module started, which needs a key from Anthropic's server; this does not show a report was sent"
+versions = [
+    "19.28495.*",
+    "19.39161.0",
+    "19.39161.1",
+    "19.39161.2",
+    "19.39161.3",
+    "19.39161.4",
+    "19.39161.5",
+    "19.39161.6",
+    "19.39161.7",
+    "19.56994.*",
+    "20.3155.0",
+    "20.3155.1",
+]
+
+# Local Storage keys: read from `Local Storage/leveldb` in each data folder (base = "data" in apps.toml).
+# Values are `<account id> <epoch ms>`; only the time is reported. Glistening Summit is a check in
+# claude.ai's web code (`SendBrowserReport`); it is gone from 20.10192.1.
+[[storage_key]]
+id = "glistening-summit-started"
+evidence_url = [
+    "https://github.com/LayoutXML/Umber-Finch-check/commit/112f96cced4ebf3d2fb7eacf2b37250f9bb410f6",
+    "https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/evidence/glistening-summit/verification.json",
+]
+apps = ["claude-desktop"]
+origin = "https://claude.ai"
+key = "cai_glistening_summit.next"
+meaning = "Claude Desktop's web code started the Glistening Summit check (written just before it first contacts the server and again when it finishes; per the source, a time of 0 means it did not finish); this does not show the server accepted a report"
+time_label = "next run planned for"
+absent_note = "finding no value does not show the check never ran"
+
+[[storage_key]]
+id = "glistening-summit-report-prepared"
+evidence_url = [
+    "https://github.com/LayoutXML/Umber-Finch-check/commit/112f96cced4ebf3d2fb7eacf2b37250f9bb410f6",
+    "https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/evidence/glistening-summit/verification.json",
+]
+apps = ["claude-desktop"]
+origin = "https://claude.ai"
+key = "cai_glistening_summit.last"
+meaning = "Claude Desktop's web code prepared a Glistening Summit report (written just before a report is sent, only after a single sign-on login); this does not show the server accepted a report"
+time_label = "report prepared at"
+absent_note = "written only after a single sign-on login, so its absence does not show no report was prepared"
 
 # Each app's vendor: organisation names, compared with the host owner as a case-insensitive prefix.
 [vendors]

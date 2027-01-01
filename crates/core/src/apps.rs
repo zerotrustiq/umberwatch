@@ -27,6 +27,9 @@ pub struct AppEntry {
     /// Codex home candidates (ChatGPT desktop); the first one that expands is used.
     #[serde(default)]
     pub codex_home: Vec<DataCandidate>,
+    /// Log folders; every one that exists is read.
+    #[serde(default)]
+    pub logs: Vec<DataCandidate>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

@@ -38,6 +38,7 @@ httparse = "1.10"
 base64 = "0.22"
 sha2 = "0.10"
 tempfile = "3"
+snap = "1.1"
 sources = { path = "crates/sources", package = "umberwatch-sources", version = "0.1.2" }
 record = { path = "crates/record", package = "umberwatch-record", version = "0.1.2" }
 intercept = { path = "crates/intercept", package = "umberwatch-intercept", version = "0.1.2" }

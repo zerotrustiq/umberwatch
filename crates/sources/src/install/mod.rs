@@ -5,6 +5,7 @@ pub mod changes;
 pub mod codex;
 pub mod entropy;
 pub mod integrity;
+pub mod trace;
 pub mod walk;
 
 #[cfg(test)]

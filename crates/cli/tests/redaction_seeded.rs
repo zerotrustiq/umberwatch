@@ -1,21 +1,22 @@
 //! Seeded-secret test (Phase 4 Task 3, record cases from Phase 3): planted secrets must not reach any
-//! share/ output or the terminal. Every new field or source adds a case here.
+//! share/ output or the terminal. Every new field or source adds a case here or in a `redaction_seeded_*.rs`.
+
+mod common;
 
 use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use cli::pipeline::{Capture, report};
-use cli::report::{json, markdown, terminal};
 use core_lib::apps::AppsFile;
 use core_lib::apps::InstallKind;
-use core_lib::redact::Redacted;
-use core_lib::report::Report;
 use core_lib::signatures::Signatures;
 use core_lib::{AppId, Coverage, Evidence, Observation, RawRef, SourceKind};
 use record::har;
 use sources::discover::Install;
 use sources::install::{self, codex};
+
+use common::rendered;
 
 const HOME: &str = "/home/seed-account-name";
 const CANARY: &str = "Plum Harbor 7731";
@@ -114,22 +115,6 @@ const SEEDS: [&str; 17] = [
 ];
 
 /// Every share/ output plus the terminal text.
-fn rendered(
-    redacted: &Redacted<Report>,
-) -> Result<[(&'static str, String); 4], Box<dyn std::error::Error>> {
-    let mut term = Vec::new();
-    terminal::write(&mut term, redacted)?;
-    Ok([
-        ("report.md", markdown::render(redacted)),
-        ("report.json", json::render(redacted)?),
-        (
-            "requests.har",
-            har::share(redacted, "umberwatch").to_json()?,
-        ),
-        ("terminal", String::from_utf8(term)?),
-    ])
-}
-
 #[test]
 fn share_outputs_and_terminal_hold_no_seeded_secret() {
     let canaries = [CANARY.to_owned()];
@@ -276,6 +261,64 @@ fn local_checks_hold_no_seeded_secret() {
     assert!(md.contains("does not show they were sent"), "{md}");
     assert!(md.contains("config.toml): off."), "{md}");
     assert!(md.contains("code present [codex-turn-diff-code]"), "{md}");
+}
+
+/// Umber Finch records in Claude's data folder: their seeded key and account values, and the account
+/// name in the path, never reach share/ or the terminal; only presence, size and dates are reported.
+#[test]
+fn umber_finch_records_hold_no_seeded_secret() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path().join("seed-account-name");
+    let data = home.join("Library/Application Support/Claude");
+    std::fs::create_dir_all(&data).unwrap();
+    for name in ["umber-finch.json", "umber-finch-3.json"] {
+        std::fs::write(
+            data.join(name),
+            br#"{"key":"seedumberkey-991","account":"seedumberacct-42"}"#,
+        )
+        .unwrap();
+    }
+    let apps = AppsFile::embedded().unwrap();
+    let app = apps.get("claude-desktop").unwrap();
+    let h = home.clone();
+    let env = move |v: &str| (v == "HOME").then(|| h.clone().into_os_string());
+    let sigs = Signatures::embedded().unwrap();
+    let check = install::trace::data_check(app, "macos", &env, &sigs).unwrap();
+    assert_eq!(check.findings.len(), 2);
+    let redacted = report(Capture {
+        sigs: &sigs,
+        app_name: "Claude",
+        app_id: "claude-desktop",
+        command: "scan",
+        observations: Vec::new(),
+        source: Coverage::empty(SourceKind::CacheSimple),
+        other_coverage: Vec::new(),
+        notes: Vec::new(),
+        offline: true,
+        canaries: &[],
+        home: Some(&home),
+        local: vec![check],
+        cached: Default::default(),
+    });
+    for (name, text) in &rendered(&redacted).unwrap() {
+        for seed in ["seed-account-name", "seedumberkey", "seedumberacct"] {
+            assert!(!text.contains(seed), "{name} holds {seed}");
+        }
+    }
+    let [(_, md), ..] = rendered(&redacted).unwrap();
+    assert!(
+        md.contains("file on this machine [umber-finch-started]"),
+        "{md}"
+    );
+    assert!(md.contains("does not show the check ran"), "{md}");
+    assert!(
+        md.contains("file on this machine [umber-finch-report]"),
+        "{md}"
+    );
+    assert!(
+        md.contains("its absence does not show the check was not activated"),
+        "{md}"
+    );
 }
 
 /// A Simple cache entry file: header, key, EOF1, stream 0, EOF0 (no key SHA-256).

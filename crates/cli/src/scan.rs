@@ -11,7 +11,7 @@ use core_lib::{Coverage, Observation, Platform, SourceKind, store};
 use sources::cache::discover::{Backend, cache_dirs, data_dirs};
 use sources::cache::{self, CacheRead};
 use sources::discover::discover;
-use sources::{fuses, install};
+use sources::{fuses, install, logs, storage};
 
 use crate::output;
 
@@ -111,10 +111,13 @@ fn scan_app(
         other_coverage.push(fuses::read(inst).1);
     }
     local.extend(install::codex::check(app, os, &env, sigs));
+    local.extend(install::trace::data_check(app, os, &env, sigs));
+    local.extend(logs::check(app, os, &env, sigs));
+    local.extend(storage::check(app, os, &env, sigs, platform));
     let mut footprints = Coverage::empty(SourceKind::Footprints);
-    footprints.cannot_see.push(
-        "footprints (Local Storage, network state files) have no reader in this version".to_owned(),
-    );
+    footprints
+        .cannot_see
+        .push("network state files have no reader in this version".to_owned());
     other_coverage.push(footprints);
 
     let mut observations: Vec<Observation> = simple.observations;

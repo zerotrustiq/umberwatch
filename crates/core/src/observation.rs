@@ -16,6 +16,8 @@ pub enum SourceKind {
     Intercept,
     Install,
     Footprints,
+    /// The app's own log files.
+    Logs,
     Fuses,
     Discovery,
     /// Host owner lookups (not a file source).
@@ -31,6 +33,7 @@ impl SourceKind {
             Self::Intercept => "intercept",
             Self::Install => "install",
             Self::Footprints => "footprints",
+            Self::Logs => "logs",
             Self::Fuses => "fuses",
             Self::Discovery => "discovery",
             Self::Owner => "owner",

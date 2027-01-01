@@ -8,7 +8,7 @@ Each finding has exactly one level. A weaker level is never shown as a stronger 
 
 | Level | Meaning | Comes from |
 |---|---|---|
-| code present on disk | The code or file exists. It does not show the code ran or sent anything. | asar archives, Codex home, install snapshot |
+| code present on disk | The code or file exists. It does not show the code ran or sent anything. | asar archives, Codex home, Claude Desktop data folder, logs and Local Storage, install snapshot |
 | host contacted | A history file names the host. No request content. | no source in this release |
 | request stored in the cache | The cache holds the request and its response. | `scan` |
 | request captured live | The request was seen while it was sent. | `record`, `--intercept`, `--system` |
@@ -29,7 +29,7 @@ Neither means nothing was sent. umberwatch never says "clean" or "safe".
 
 Reads the Chromium HTTP cache, the app's `.asar` archives and the install folder. The cache keeps only what the app fetched and was allowed to store: POST bodies, `no-store` responses, `sendBeacon` and keepalive requests are never stored, and old entries are evicted by size. An empty cache means "no evidence found" for the dates it covers, and no more than that.
 
-Cache files are copied to a temporary folder before they are read. umberwatch never writes into an app's install or data folders.
+Cache files are copied to a temporary folder before they are read. umberwatch never writes into an app's install or data folders. If the running app keeps a cache file locked, which can happen on Windows, that file is skipped (the whole cache folder, if it is the `index` file) and listed under "What this scan cannot see". A copy taken while the app runs may also be inconsistent, so quit the app first for the fullest read.
 
 ### record
 

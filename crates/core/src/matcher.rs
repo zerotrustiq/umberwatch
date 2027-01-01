@@ -31,6 +31,17 @@ pub fn pinned(sigs: &Signatures, app: &str, host: &str) -> bool {
         .any(|p| p.hosts.iter().any(|pat| host_matches(pat, host)))
 }
 
+/// Chromium Local Storage's leveldb key for `key` under `origin`: `_`, the origin, NUL, then the key
+/// tagged as Latin-1 (`0x01`). Signatures keep origin and key ASCII, so their UTF-8 bytes are Latin-1.
+pub fn local_storage_key(origin: &str, key: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(origin.len() + key.len() + 3);
+    out.push(b'_');
+    out.extend_from_slice(origin.as_bytes());
+    out.extend_from_slice(&[0x00, 0x01]);
+    out.extend_from_slice(key.as_bytes());
+    out
+}
+
 fn host_matches(pattern: &str, host: &str) -> bool {
     match pattern.strip_prefix("*.") {
         Some(base) => under(host, base),

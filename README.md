@@ -41,6 +41,8 @@ umberwatch record --system                   # capture every app's web traffic (
 
 App names: `claude-desktop`, `chatgpt-desktop`, `cursor`. `record` asks before it quits or restarts anything, and records until you press Enter.
 
+Run `scan` before you clear an app's cache, reinstall it or uninstall it. Apps delete old cache entries over time, a reinstall can remove the app's records, and app logs roll over, so those traces are then gone. On Windows, quit the app fully first, since it can lock its cache files while it runs.
+
 Each run writes a folder in `~/.umberwatch/runs/`. `share/` holds the redacted report you can share. `raw/` holds the unredacted evidence and is readable by you only.
 
 ## Limits

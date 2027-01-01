@@ -16,7 +16,7 @@ use record::quit::{Proc, SystemProcesses};
 use record::session::{self, Options, still_running_note};
 use record::{coverage, har};
 use sources::discover::{AppDiscovery, discover};
-use sources::install;
+use sources::{install, logs, storage};
 
 use crate::output;
 
@@ -103,6 +103,20 @@ pub fn run(args: &RecordArgs) -> Result<()> {
             std::env::consts::OS,
             &env,
             &sigs,
+        ));
+        local.extend(install::trace::data_check(
+            app,
+            std::env::consts::OS,
+            &env,
+            &sigs,
+        ));
+        local.extend(logs::check(app, std::env::consts::OS, &env, &sigs));
+        local.extend(storage::check(
+            app,
+            std::env::consts::OS,
+            &env,
+            &sigs,
+            &platform,
         ));
     }
 

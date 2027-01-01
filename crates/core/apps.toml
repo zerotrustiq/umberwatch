@@ -54,6 +54,19 @@ path = "{HOME}/Library/Application Support/Claude-3p"
 os = "windows"
 path = "{LOCALAPPDATA}/Claude-Data/claude_pzs8sxrjxfjjc"
 
+# An older profile's files, put here when the data folder moves and both places held a profile.
+# From reading the app's code, not seen on a real install
+# (https://github.com/LayoutXML/Umber-Finch-check/commit/df846321b009fae39e4588a48168db03a4f6a009).
+[[app.data]]
+os = "windows"
+path = "{LOCALAPPDATA}/Claude-Data/claude_pzs8sxrjxfjjc/from-old-data-folder"
+
+# A userData candidate in the 2.31226.1 bundle, not seen in use; it was empty on an MSIX install
+# (https://seanthegeek.net/doubleagent/research/claude-desktop.html).
+[[app.data]]
+os = "windows"
+path = "{LOCALAPPDATA}/Claude-Data"
+
 [[app.data]]
 os = "windows"
 path = "{LOCALAPPDATA}/Packages/Claude_pzs8sxrjxfjjc/LocalCache/Roaming/Claude"
@@ -77,6 +90,47 @@ path = "{HOME}/.config/Claude"
 [[app.data]]
 os = "linux"
 path = "{HOME}/.config/Claude-3p"
+
+# Log folders (main.log, main1.log ...); every existing one is read
+# (https://seanthegeek.net/doubleagent/research/claude-desktop.html).
+[[app.logs]]
+os = "macos"
+path = "{HOME}/Library/Logs/Claude"
+
+# https://claude.com/docs/third-party/claude-desktop/troubleshooting
+[[app.logs]]
+os = "macos"
+path = "{HOME}/Library/Logs/Claude-3p"
+
+# Current Windows builds (https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+[[app.logs]]
+os = "windows"
+path = "{LOCALAPPDATA}/Claude/logs"
+
+# Older builds; left in place with a stale history after the move
+# (https://github.com/anthropics/claude-code/issues/91745, https://github.com/anthropics/claude-code/issues/89599).
+[[app.logs]]
+os = "windows"
+path = "{APPDATA}/Claude/logs"
+
+# Older MSIX builds logged inside the package container (https://github.com/anthropics/claude-code/issues/94241);
+# exact folder inferred from the data candidate above, not seen on a real install.
+[[app.logs]]
+os = "windows"
+path = "{LOCALAPPDATA}/Packages/Claude_pzs8sxrjxfjjc/LocalCache/Roaming/Claude/logs"
+
+# https://claude.com/docs/third-party/claude-desktop/troubleshooting
+[[app.logs]]
+os = "windows"
+path = "{LOCALAPPDATA}/Claude-3p/logs"
+
+[[app.logs]]
+os = "linux"
+path = "{HOME}/.config/Claude/logs"
+
+[[app.logs]]
+os = "linux"
+path = "{HOME}/.config/Claude-3p/logs"
 
 [[app]]
 id = "chatgpt-desktop"
