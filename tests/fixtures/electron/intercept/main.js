@@ -14,9 +14,10 @@ function nodePost(path, agent, holdMs) {
   return new Promise((resolve) => {
     const req = https.request(base + path, { method: 'POST', agent }, (res) => {
       res.resume();
-      res.on('end', resolve);
+      res.on('end', () => resolve(`${path}: HTTP ${res.statusCode} (remote ${req.remote || 'none'})`));
     });
-    req.on('error', resolve);
+    req.on('socket', (s) => s.on('connect', () => (req.remote = `${s.remoteAddress}:${s.remotePort}`)));
+    req.on('error', (e) => resolve(`${path}: ${e.code || e.message} (remote ${req.remote || 'none'})`));
     req.flushHeaders();
     // Held open so the one-second connection watch sees the socket.
     setTimeout(() => req.end('via=' + path), holdMs);
@@ -38,8 +39,9 @@ app.whenReady().then(async () => {
     req.on('error', resolve);
     req.end('via=net-request');
   });
-  await nodePost('/node-https', undefined, 0);
+  const results = [await nodePost('/node-https', undefined, 0)];
   // Its own agent ignores the proxy variables, so it goes out directly; the session CA is not in its roots.
-  await nodePost('/node-direct', new https.Agent({ rejectUnauthorized: false }), 2500);
-  fs.writeFileSync(done, 'done');
+  results.push(await nodePost('/node-direct', new https.Agent({ rejectUnauthorized: false }), 2500));
+  // How each Node call ended, for the test's failure message.
+  fs.writeFileSync(done, results.join('\n'));
 });

@@ -131,7 +131,8 @@ fn record_intercept_end_to_end() {
         .lines()
         .filter(|l| l.contains(&format!("connected directly to 127.0.0.1:{port}")))
         .count();
-    assert_eq!(direct, 1, "{report}");
+    let node = std::fs::read_to_string(&done).unwrap_or_default();
+    assert_eq!(direct, 1, "{report}\nNode calls:\n{node}");
     assert!(
         !har.contains("/node-direct"),
         "the direct call went through the proxy"
