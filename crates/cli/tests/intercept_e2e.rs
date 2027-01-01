@@ -108,6 +108,17 @@ fn record_intercept_end_to_end() {
         assert!(Instant::now() < deadline, "the fixture did not finish");
         std::thread::sleep(Duration::from_millis(200));
     }
+    // The app's processes while it runs, for the failure message of the direct-connection check.
+    let ps = Command::new("ps")
+        .args(["-eo", "pid,ppid,args"])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default();
+    let ps: String = ps
+        .lines()
+        .filter(|l| l.contains("claude-desktop") || l.starts_with("  PID"))
+        .map(|l| format!("{}\n", l.chars().take(200).collect::<String>()))
+        .collect();
     // Enter stops the session: the app quits, the proxy stops and the CA is removed.
     child.stdin.take().unwrap().write_all(b"\n").unwrap();
     let mut out = String::new();
@@ -132,7 +143,10 @@ fn record_intercept_end_to_end() {
         .filter(|l| l.contains(&format!("connected directly to 127.0.0.1:{port}")))
         .count();
     let node = std::fs::read_to_string(&done).unwrap_or_default();
-    assert_eq!(direct, 1, "{report}\nNode calls:\n{node}");
+    assert_eq!(
+        direct, 1,
+        "{report}\nNode calls:\n{node}\nApp processes:\n{ps}"
+    );
     assert!(
         !har.contains("/node-direct"),
         "the direct call went through the proxy"
