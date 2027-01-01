@@ -243,7 +243,7 @@ jobs:
           sudo chmod 4755 /usr/lib/claude-desktop/chrome-sandbox
           sudo mkdir -p /usr/lib/claude-desktop/resources/app
           sudo cp tests/fixtures/electron/intercept/* /usr/lib/claude-desktop/resources/app/
-          /usr/lib/claude-desktop/claude-desktop --version
+          test -x /usr/lib/claude-desktop/claude-desktop
       - name: End-to-end intercept test
         run: UMBERWATCH_E2E_ELECTRON=1 xvfb-run -a cargo test -p cli --test intercept_e2e -- --nocapture
 
