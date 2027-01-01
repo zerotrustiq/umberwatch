@@ -30,7 +30,7 @@ pub fn nft_table(r: Redirect) -> String {
          delete table inet {NFT_TABLE}\n\
          table inet {NFT_TABLE} {{\n\
          \tcounter {QUIC_COUNTER} {{ }}\n\
-         \tchain redirect {{\n\
+         \tchain to_proxy {{\n\
          \t\ttype nat hook output priority -100; policy accept;\n\
          \t\tmeta skgid {gid} return\n\
          \t\tip daddr 127.0.0.0/8 return\n\
@@ -133,6 +133,8 @@ mod tests {
         let t = nft_table(R);
         assert!(t.starts_with("table inet umberwatch\ndelete table inet umberwatch\n"));
         assert!(t.contains("meta skgid 46001 return"));
+        // `redirect` is an nft keyword, so it cannot name a chain.
+        assert!(t.contains("\tchain to_proxy {\n"));
         assert!(t.contains("tcp dport { 80, 443 } redirect to :40123"));
         assert!(t.contains("udp dport 443 counter name quic_rejected reject"));
         assert_eq!(t.matches("meta skgid 46001 return").count(), 2);

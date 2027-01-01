@@ -88,7 +88,8 @@ jobs:
         run: cargo deny check
       # The helper is its own workspace with its own deny.toml: LGPL WinDivert is allowed there only.
       - name: Same checks for the Windows helper (helpers/windows-redirect/deny.toml)
-        run: cargo deny --manifest-path helpers/windows-redirect/Cargo.toml check --config helpers/windows-redirect/deny.toml
+        working-directory: helpers/windows-redirect
+        run: cargo deny check
 
   msrv:
     if: github.event_name != 'schedule'
@@ -237,6 +238,9 @@ jobs:
           node "$RUNNER_TEMP/electron/node_modules/electron/install.js"
           sudo cp -r "$RUNNER_TEMP/electron/node_modules/electron/dist" /usr/lib/claude-desktop
           sudo mv /usr/lib/claude-desktop/electron /usr/lib/claude-desktop/claude-desktop
+          # Chromium's SUID sandbox helper must be root-owned and setuid, as a .deb install sets it.
+          sudo chown root:root /usr/lib/claude-desktop/chrome-sandbox
+          sudo chmod 4755 /usr/lib/claude-desktop/chrome-sandbox
           sudo mkdir -p /usr/lib/claude-desktop/resources/app
           sudo cp tests/fixtures/electron/intercept/* /usr/lib/claude-desktop/resources/app/
           /usr/lib/claude-desktop/claude-desktop --version
