@@ -8,10 +8,13 @@ fn proxy_url(port: u16) -> String {
     format!("http://127.0.0.1:{port}")
 }
 
-/// Chromium: the proxy, and QUIC off (it would skip the proxy). HTTP/2 stays on: TLS ends in our proxy.
+/// Chromium: the proxy with nothing exempted (`<-loopback>` drops its built-in localhost bypass, as
+/// `NO_PROXY` is empty for child processes), and QUIC off (it would skip the proxy). HTTP/2 stays on:
+/// TLS ends in our proxy.
 pub fn flags(port: u16) -> Vec<String> {
     vec![
         format!("--proxy-server={}", proxy_url(port)),
+        "--proxy-bypass-list=<-loopback>".to_owned(),
         "--disable-quic".to_owned(),
     ]
 }
