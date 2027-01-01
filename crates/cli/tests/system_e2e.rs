@@ -308,5 +308,7 @@ fn record_system_end_to_end() {
     assert!(!marker.exists(), "marker left");
 
     std::fs::remove_file(FIXTURE_CA).unwrap();
-    assert!(ok(Command::new("update-ca-certificates").arg("--fresh")));
+    // Test teardown only; one retry, as a rebuild running at the same moment fails with "Already exists".
+    let fresh = || ok(Command::new("update-ca-certificates").arg("--fresh"));
+    assert!(fresh() || fresh());
 }

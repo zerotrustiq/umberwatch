@@ -140,8 +140,8 @@ impl Mode for InterceptMode<'_> {
         Ok(())
     }
 
-    fn launched(&mut self, launch: &Launch, cmdline: Option<&[String]>) -> Result<(), String> {
-        started_with(&launch.flags, cmdline)?;
+    /// The watch and the window start at the launch, not after the check, which can take seconds.
+    fn started(&mut self) {
         let target = self.target.clone();
         let procs = move || {
             quit::in_install(&SystemProcesses.list(), &target)
@@ -157,7 +157,10 @@ impl Mode for InterceptMode<'_> {
             port,
             watch::EVERY,
         ));
-        Ok(())
+    }
+
+    fn launched(&mut self, launch: &Launch, cmdline: Option<&[String]>) -> Result<(), String> {
+        started_with(&launch.flags, cmdline)
     }
 
     fn failed(&self, reason: String) -> RecordError {

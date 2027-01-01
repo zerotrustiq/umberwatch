@@ -43,6 +43,9 @@ pub trait Mode {
     fn after_consent(&mut self) -> Result<(), RecordError> {
         Ok(())
     }
+    /// The app was just started in this mode, before the check below: begin anything that must not
+    /// miss its first seconds (the check can wait up to `CHECK_WINDOW` for the main process).
+    fn started(&mut self) {}
     /// The app was started in this mode: check that the mode took effect.
     fn launched(&mut self, launch: &Launch, cmdline: Option<&[String]>) -> Result<(), String>;
     /// The error for a failed `launched` check.
@@ -202,6 +205,7 @@ pub fn run(
             e.to_string(),
         ));
     }
+    mode.started();
 
     let started = quit::wait_main(procs, &target, CHECK_WINDOW, POLL);
     let cmdline = started.as_ref().map(|p| p.cmd.as_slice());
