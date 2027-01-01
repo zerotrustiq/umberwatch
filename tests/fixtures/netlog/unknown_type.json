@@ -1,0 +1,6 @@
+{"constants":{"logFormatVersion":1,"clientInfo":{"name":"Chrome"},"logEventTypes":{"REQUEST_ALIVE":1,"URL_REQUEST_START_JOB":2,"HTTP_TRANSACTION_SEND_REQUEST_HEADERS":3,"SOCKET_BYTES_SENT":4},"logEventPhase":{"PHASE_BEGIN":1,"PHASE_END":2,"PHASE_NONE":0},"logSourceType":{"NONE":0,"URL_REQUEST":1,"SOCKET":2},"timeTickOffset":"1767225600000"},
+"events": [
+{"phase":1,"source":{"id":1,"start_time":"100","type":1},"time":"100","type":1},
+{"params":{"method":"GET","url":"https://example.test/a"},"phase":1,"source":{"id":1,"start_time":"100","type":1},"time":"101","type":2},
+{"phase":0,"source":{"id":1,"start_time":"100","type":7},"time":"120","type":999}
+]}

@@ -1,0 +1,4 @@
+# Static C runtime on Windows, so the binary runs without vcruntime140.dll (NFR-3). The `cc` build of
+# bundled SQLite follows the same flag.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

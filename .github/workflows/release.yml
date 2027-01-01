@@ -1,0 +1,183 @@
+# Release binaries for a v* tag, uploaded to a DRAFT GitHub release (a maintainer publishes it by hand).
+# A tag suffix builds one platform only: v0.1.0+linux, +mac (both Macs), +mac-arm, +mac-intel, +windows.
+# A plain v0.1.0 builds all of them. Only GITHUB_TOKEN is used; release builds never use a cache.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build, for example v0.1.0 or v0.1.0+windows
+        required: true
+      windivert_sha256:
+        description: SHA-256 of WinDivert-2.2.2-A.zip (pinned default checked on 1 Jan 2027)
+        required: false
+        default: "63cb41763bb4b20f600b6de04e991a9c2be73279e317d4d82f237b150c5f3f15"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  # Pinned hash of WinDivert-2.2.2-A.zip; a manual run may pass another.
+  WINDIVERT_SHA256: ${{ github.event.inputs.windivert_sha256 || '63cb41763bb4b20f600b6de04e991a9c2be73279e317d4d82f237b150c5f3f15' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        run: |
+          case "$TAG" in
+            v*+linux) want="linux" ;;
+            v*+mac) want="mac-arm mac-intel" ;;
+            v*+mac-arm) want="mac-arm" ;;
+            v*+mac-intel) want="mac-intel" ;;
+            v*+windows) want="windows" ;;
+            v*+*) echo "::error::unknown platform suffix in $TAG"; exit 1 ;;
+            v*) want="linux mac-arm mac-intel windows" ;;
+            *) echo "::error::$TAG is not a v* tag"; exit 1 ;;
+          esac
+          all='{
+            "linux":     {"name": "linux",     "os": "ubuntu-latest",  "target": "x86_64-unknown-linux-musl"},
+            "mac-arm":   {"name": "mac-arm",   "os": "macos-latest",   "target": "aarch64-apple-darwin"},
+            "mac-intel": {"name": "mac-intel", "os": "macos-latest",   "target": "x86_64-apple-darwin"},
+            "windows":   {"name": "windows",   "os": "windows-latest", "target": "x86_64-pc-windows-msvc"}
+          }'
+          matrix="$(jq -c --arg want "$want" '{include: [($want | split(" "))[] as $k | .[$k]]}' <<< "$all")"
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: true
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Toolchain from rust-toolchain.toml and the target
+        shell: bash
+        run: rustup toolchain install && rustup target add "$TARGET"
+
+      - name: Linux static musl binary (musl-gcc builds rusqlite's bundled SQLite)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y musl-tools file
+          cargo build --release --locked -p cli --target "$TARGET"
+          mkdir -p dist
+          out="dist/umberwatch-$TARGET"
+          cp "target/$TARGET/release/umberwatch" "$out"
+          file "$out" | tee file.txt
+          # Rust's musl target links static PIE, which `file` prints as "static-pie linked".
+          grep -Eq 'statically linked|static-pie linked' file.txt
+          "$out" --version
+
+      # The linker ad-hoc signs arm64 binaries and any strip breaks that signature, so each binary is
+      # signed again. The x86_64 smoke run needs Rosetta.
+      - name: macOS binary, ad-hoc signed
+        if: startsWith(matrix.name, 'mac')
+        run: |
+          if [ "$TARGET" = x86_64-apple-darwin ]; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
+          cargo build --release --locked -p cli --target "$TARGET"
+          mkdir -p dist
+          out="dist/umberwatch-$TARGET"
+          cp "target/$TARGET/release/umberwatch" "$out"
+          codesign --force -s - "$out"
+          codesign --verify "$out"
+          "$out" --version
+
+      # Static CRT comes from .cargo/config.toml; the check fails if vcruntime140.dll is needed.
+      - name: Windows binary, no VC runtime dependency
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          cargo build --release --locked -p cli --target $env:TARGET
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          $exe = "target\$env:TARGET\release\umberwatch.exe"
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem -Recurse "$vs\VC\Tools\MSVC" -Filter dumpbin.exe |
+            Where-Object { $_.FullName -match 'Hostx64\\x64' } | Select-Object -First 1
+          $deps = & $dumpbin.FullName /dependents $exe | Out-String
+          Write-Output $deps
+          if ($deps -match 'VCRUNTIME140') { throw "the binary needs vcruntime140.dll" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item $exe "dist\umberwatch-$env:TARGET.exe"
+          & ".\dist\umberwatch-$env:TARGET.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "smoke run failed" }
+
+      # Optional separate zip: the helper exe plus LGPL WinDivert, never linked into umberwatch.exe.
+      - name: Windows system helper zip (only when the WinDivert SHA-256 is given)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          $want = $env:WINDIVERT_SHA256
+          if (-not $want) {
+            Write-Output "::notice::WinDivert SHA-256 not set; the optional helper zip is not built"
+            exit 0
+          }
+          Invoke-WebRequest -Uri https://github.com/basil00/WinDivert/releases/download/v2.2.2/WinDivert-2.2.2-A.zip -OutFile windivert.zip
+          $got = (Get-FileHash windivert.zip -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $want.Trim().ToLower()) { throw "WinDivert zip SHA-256 $got does not match $want" }
+          Expand-Archive windivert.zip -DestinationPath windivert
+          $env:WINDIVERT_PATH = (Resolve-Path windivert\WinDivert-2.2.2-A\x64).Path
+          cargo build --release --locked --manifest-path helpers/windows-redirect/Cargo.toml --target $env:TARGET
+          if ($LASTEXITCODE -ne 0) { throw "helper build failed" }
+          New-Item -ItemType Directory -Force helper | Out-Null
+          Copy-Item "helpers\windows-redirect\target\$env:TARGET\release\umberwatch-windows-system-helper.exe" helper\
+          Copy-Item windivert\WinDivert-2.2.2-A\x64\WinDivert.dll, windivert\WinDivert-2.2.2-A\x64\WinDivert64.sys helper\
+          Copy-Item windivert\WinDivert-2.2.2-A\LICENSE helper\WinDivert-LICENSE.txt
+          Compress-Archive -Path helper\* -DestinationPath dist\umberwatch-windows-system-helper.zip
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist-${{ matrix.name }}
+          path: dist/umberwatch-*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: SHA256SUMS and the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum umberwatch-* > SHA256SUMS
+          cat SHA256SUMS
+          if draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            # A re-run refreshes the files of a draft; a published release is never changed.
+            if [ "$draft" != true ]; then echo "::error::release $TAG is already published"; exit 1; fi
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber umberwatch-* SHA256SUMS
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$TAG" \
+              umberwatch-* SHA256SUMS
+          fi

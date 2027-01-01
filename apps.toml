@@ -1,0 +1,195 @@
+# Install and data folder candidates per app and OS, checked in order.
+# Paths use {VAR} for environment variables. Source: tech spec §5.1 and the Phase 2 plan (local, not in the repo).
+# kind: bundle (macOS .app), dir (folder holding the exe and resources/),
+#       squirrel (folder holding app-<version> folders; the newest is used), msix (package family).
+
+[[app]]
+id = "claude-desktop"
+name = "Claude"
+# What record cannot see for this app (PRD FR-17; tech spec §7).
+not_observable = ["the background Node process (its Node fetch, http and https use Node's own sockets)"]
+
+# https://claude.ai/download (macOS app bundle)
+[[app.install]]
+os = "macos"
+kind = "bundle"
+path = "/Applications/Claude.app"
+
+[[app.install]]
+os = "macos"
+kind = "bundle"
+path = "{HOME}/Applications/Claude.app"
+
+# MSIX family Claude_pzs8sxrjxfjjc; the exe sits in an app subfolder (tech spec §5.1)
+[[app.install]]
+os = "windows"
+kind = "msix"
+family = "Claude_pzs8sxrjxfjjc"
+exe = "app/Claude.exe"
+
+# Squirrel installs, still shipped for 20.x builds (Phase 2 plan)
+[[app.install]]
+os = "windows"
+kind = "squirrel"
+path = "{LOCALAPPDATA}/AnthropicClaude"
+exe = "claude.exe"
+
+# Official .deb, package claude-desktop (tech spec §5.1). Exe name not yet probed.
+[[app.install]]
+os = "linux"
+kind = "dir"
+path = "/usr/lib/claude-desktop"
+exe = "claude-desktop"
+
+[[app.data]]
+os = "macos"
+path = "{HOME}/Library/Application Support/Claude"
+
+[[app.data]]
+os = "macos"
+path = "{HOME}/Library/Application Support/Claude-3p"
+
+# 3.1623.0 and later
+[[app.data]]
+os = "windows"
+path = "{LOCALAPPDATA}/Claude-Data/claude_pzs8sxrjxfjjc"
+
+[[app.data]]
+os = "windows"
+path = "{LOCALAPPDATA}/Packages/Claude_pzs8sxrjxfjjc/LocalCache/Roaming/Claude"
+
+[[app.data]]
+os = "windows"
+path = "{APPDATA}/Claude"
+
+[[app.data]]
+os = "windows"
+path = "{LOCALAPPDATA}/Claude-3p"
+
+[[app.data]]
+os = "windows"
+path = "{APPDATA}/Claude-3p"
+
+[[app.data]]
+os = "linux"
+path = "{HOME}/.config/Claude"
+
+[[app.data]]
+os = "linux"
+path = "{HOME}/.config/Claude-3p"
+
+[[app]]
+id = "chatgpt-desktop"
+name = "ChatGPT"
+# The Codex runtime's own analytics honour the opt-out; codex_turn_diff_event goes through the webview
+# and is observable (https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass).
+not_observable = ["the bundled Codex runtime, a non-Electron child process with its own network stack"]
+
+# com.openai.codex, ships "Codex Framework.framework" (tech spec §5.1)
+[[app.install]]
+os = "macos"
+kind = "bundle"
+path = "/Applications/ChatGPT.app"
+
+# MSIX OpenAI.Codex_2p2nqsd0c76g0 (tech spec §5.1). Exe path inside the package not yet probed.
+[[app.install]]
+os = "windows"
+kind = "msix"
+family = "OpenAI.Codex_2p2nqsd0c76g0"
+
+# Official preview, package chatgpt (.deb, .rpm, Arch). Install path not yet probed (probes/RESULTS.md).
+[[app.install]]
+os = "linux"
+kind = "dir"
+path = "/opt/ChatGPT"
+exe = "chatgpt"
+
+[[app.data]]
+os = "macos"
+path = "{HOME}/Library/Application Support/Codex"
+
+[[app.data]]
+os = "windows"
+path = "{LOCALAPPDATA}/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Roaming/Codex"
+
+# Codex home: CODEX_HOME when set, else ~/.codex (https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass).
+# Confirmed on macOS only; the Windows and Linux entries are not verified.
+[[app.codex_home]]
+os = "macos"
+path = "{CODEX_HOME}"
+
+[[app.codex_home]]
+os = "macos"
+path = "{HOME}/.codex"
+
+[[app.codex_home]]
+os = "windows"
+path = "{CODEX_HOME}"
+
+[[app.codex_home]]
+os = "windows"
+path = "{USERPROFILE}/.codex"
+
+[[app.codex_home]]
+os = "linux"
+path = "{CODEX_HOME}"
+
+[[app.codex_home]]
+os = "linux"
+path = "{HOME}/.codex"
+
+[[app]]
+id = "cursor"
+name = "Cursor"
+
+# https://cursor.com/downloads
+[[app.install]]
+os = "macos"
+kind = "bundle"
+path = "/Applications/Cursor.app"
+
+# User scope, then machine scope (tech spec §5.1)
+[[app.install]]
+os = "windows"
+kind = "dir"
+path = "{LOCALAPPDATA}/Programs/cursor"
+exe = "Cursor.exe"
+
+[[app.install]]
+os = "windows"
+kind = "dir"
+path = "{ProgramFiles}/cursor"
+exe = "Cursor.exe"
+
+[[app.install]]
+os = "linux"
+kind = "dir"
+path = "/usr/share/cursor"
+exe = "cursor"
+
+[[app.install]]
+os = "linux"
+kind = "dir"
+path = "/opt/Cursor"
+exe = "cursor"
+
+# AppImage from cursor.com/downloads, kept wherever the user saved it. A running one is found
+# by the APPIMAGE variable of its processes; its files are read from the temporary mount folder.
+[[app.install]]
+os = "linux"
+kind = "appimage"
+name = "cursor*.AppImage"
+dirs = ["{HOME}/Applications", "{HOME}/Downloads", "{HOME}/.local/bin", "{HOME}/bin", "{HOME}/Package", "/opt"]
+exe = "usr/share/cursor/cursor"
+
+[[app.data]]
+os = "macos"
+path = "{HOME}/Library/Application Support/Cursor"
+
+[[app.data]]
+os = "windows"
+path = "{APPDATA}/Cursor"
+
+[[app.data]]
+os = "linux"
+path = "{HOME}/.config/Cursor"

@@ -1,0 +1,3 @@
+No ALTQ support in kernel
+ALTQ related functions disabled
+quic_rejected 12 7 840 7 840 0 0

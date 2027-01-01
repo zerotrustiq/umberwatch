@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>umberwatch probe</title>
+<script>
+// 7 requests (tech spec §12): 3 cacheable GETs are stored; the no-store GET, the fetch POST,
+// the sendBeacon and the keepalive POST are never stored by the disk cache.
+(async () => {
+  for (const n of [1, 2, 3]) await fetch(`/get/${n}`);
+  await fetch("/nostore");
+  await fetch("/post", { method: "POST", body: "probe-post" });
+  navigator.sendBeacon("/beacon", "probe-beacon");
+  await fetch("/keepalive", { method: "POST", body: "probe-keepalive", keepalive: true });
+  document.title = "done";
+})();
+</script>

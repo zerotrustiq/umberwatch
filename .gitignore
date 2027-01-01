@@ -1,0 +1,14 @@
+/target/
+/fuzz/target/
+/fuzz/corpus/
+/fuzz/artifacts/
+/probes/*/target/
+/helpers/*/target/
+.DS_Store
+/dump/
+CLAUDE.md
+.vscode/
+.idea/
+*.iml
+.env
+.env.*

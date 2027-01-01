@@ -1,0 +1,78 @@
+# Trackers and vendors matched by umberwatch. Matchers stay in code (crates/core/src/matcher.rs).
+# Every [[tracker]] needs a unique id, at least one evidence_url and at least one host or cname_suffix.
+# hosts: "example.com" matches that host only; "*.example.com" matches it and every subdomain.
+# fields: public values may appear in share/; every other value is redacted there (default deny).
+
+[[tracker]]
+id = "sift-pageview"
+entity = "Sift Science, Inc."
+evidence_url = [
+    "https://support.claude.com/en/articles/19350237-chat-titles-and-location-data-erroneously-shared-with-our-fraud-prevention-provider",
+    "https://github.com/DavidBellamy/claude-sift-beacon-evidence",
+]
+apps = ["claude-desktop"]
+hosts = ["s-cdn.anthropic.com", "*.hexagon-cdn.com", "*.hexagon-analytics.com"]
+cname_suffix = ["hexagon-cdn.com"]
+path_prefix = ["/images/"]
+fields.user_content = ["t", "u", "rf"]
+fields.identifier = ["S", "ui", "uu"]
+report_text = "Anthropic's notice states that chat, project and artifact titles were sent in t, that page addresses in u could hold pre-filled prompt text, and that Claude web and Desktop were affected from June 2024 to December 2026. That window is the vendor's statement, not evidence from this machine."
+
+[[tracker]]
+id = "codex-turn-diff"
+entity = "OpenAI"
+evidence_url = [
+    "https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass",
+    "https://github.com/openai/codex/issues/71902",
+]
+apps = ["chatgpt-desktop"]
+hosts = ["chatgpt.com"]
+path_prefix = ["/backend-api/wham/analytics-events/events"]
+event = ["codex_turn_diff_event"]
+fields.public = ["event_type", "status"]
+fields.user_content = ["diff", "session_start_diff", "between_turn_diff", "visualization_diff"]
+fields.identifier = ["repository_full_name", "thread_id", "turn_id"]
+report_text = "Per the source, the diff fields can hold uncommitted edits, files not covered by .gitignore (.env files included) and edits made in other editors, up to 256 files and 1 MiB per turn. Enterprise ZDR accounts, the standalone codex CLI and API-key mode do not send this event."
+
+# Code strings: searched in the packed bytes of every .asar under the app's resources folder.
+# A hit is evidence CodePresent only: the code is in the app's files, not proof it ran or sent anything.
+
+[[code_string]]
+id = "glistening-summit"
+# 20.3155.2: 8 and 2 hits, all in resources/ion-dist.asar; 20.10192.1 has none.
+evidence_url = ["https://sysnote.net/news/claude-desktop-20-10192-1-drops-glistening-summit-a-browser-device-signal-check"]
+apps = ["claude-desktop"]
+strings = ["cai_glistening_summit", "SendBrowserReport"]
+
+[[code_string]]
+id = "codex-turn-diff-code"
+# macOS 26.1218.102019: sender in webview.asar, file collector in app.asar. Switched off server-side on
+# 31 Dec 2026, so later builds may hold the string while sending nothing.
+evidence_url = ["https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass"]
+apps = ["chatgpt-desktop"]
+strings = ["codex_turn_diff_event"]
+
+# Local traces: folders an app leaves on disk, relative to the app's home (apps.toml). Only the folder's
+# file count, total size and dates are read; the files are never opened.
+
+[[local_trace]]
+id = "codex-turn-diff-snapshots"
+evidence_url = ["https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass"]
+apps = ["chatgpt-desktop"]
+path = "turn-diff-snapshots/checkpoints"
+meaning = "the diff feature saved workspace snapshots on this machine"
+keep_days = 7
+
+# Each app's vendor: organisation names, compared with the host owner as a case-insensitive prefix.
+[vendors]
+claude-desktop = ["Anthropic"]
+chatgpt-desktop = ["OpenAI"]
+cursor = ["Anysphere"]
+
+# Hosts that reject a certificate from another CA (pinning). Intercept passes them through from the
+# first connection and lists them as not observable. Each entry needs an evidence_url. None is proven yet.
+# [[pinned_hosts]]
+# id = "example"
+# apps = ["chatgpt-desktop"]
+# hosts = ["*.example.com"]
+# evidence_url = ["https://..."]

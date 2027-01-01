@@ -1,0 +1,302 @@
+# Port of .circleci/config.yml (kept). Free GitHub-hosted runners; no secrets, no network traffic
+# beyond downloads of tools, crates and the test inputs named below.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Fuzzing only; every other job skips scheduled runs.
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # Commit of github.com/DavidBellamy/claude-sift-beacon-evidence the golden test downloads from.
+  SIFT_COMMIT: main
+  # Electron for the intercept fixture; the apps follow current Electron, so the fixture does too.
+  ELECTRON_VERSION: latest
+  # Pinned nightly for cargo-fuzz.
+  FUZZ_NIGHTLY: nightly-2026-12-01
+
+jobs:
+  fmt:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install && cargo fmt --all --check
+
+  # Clippy with warnings denied, nextest and doc tests on all three OSes.
+  test:
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - name: Install nextest (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          os=linux; [ "$RUNNER_OS" = macOS ] && os=mac
+          bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+          mkdir -p "$bin"
+          echo "$bin" >> "$GITHUB_PATH"
+          curl -LsSf "https://get.nexte.st/latest/$os" | tar zxf - -C "$bin"
+      - name: Install nextest (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $bin = if ($env:CARGO_HOME) { "$env:CARGO_HOME\bin" } else { "$HOME\.cargo\bin" }
+          Invoke-WebRequest -Uri https://get.nexte.st/latest/windows -OutFile nextest.zip
+          Expand-Archive -Path nextest.zip -DestinationPath $bin -Force
+      - name: Clippy
+        env:
+          CARGO_BUILD_WARNINGS: deny
+        run: cargo clippy --workspace --all-targets --all-features
+      - run: cargo nextest run --workspace
+      - run: cargo test --workspace --doc
+
+  deny:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - run: cargo install --locked cargo-deny --version ^0.22
+      - name: Licenses, bans, advisories, sources (main workspace, root deny.toml)
+        run: cargo deny check
+      # The helper is its own workspace with its own deny.toml: LGPL WinDivert is allowed there only.
+      - name: Same checks for the Windows helper (helpers/windows-redirect/deny.toml)
+        run: cargo deny --manifest-path helpers/windows-redirect/Cargo.toml check --config helpers/windows-redirect/deny.toml
+
+  msrv:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - name: Install cargo-hack and the rust-version toolchain
+        run: |
+          cargo install --locked cargo-hack
+          msrv="$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          test -n "$msrv"
+          rustup toolchain install "$msrv" --profile minimal
+      - run: cargo hack check --rust-version --workspace --all-targets
+
+  # Separate crate, separate exe, separate artifact; never linked into umberwatch.exe.
+  windows-helper:
+    if: github.event_name != 'schedule'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+        with:
+          workspaces: helpers/windows-redirect -> target
+      # windivert-sys links against the prebuilt WinDivert 2.2.2 files; the zip is checked by SHA-256.
+      - name: WinDivert library
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/basil00/WinDivert/releases/download/v2.2.2/WinDivert-2.2.2-A.zip -OutFile windivert.zip
+          $got = (Get-FileHash windivert.zip -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne '63cb41763bb4b20f600b6de04e991a9c2be73279e317d4d82f237b150c5f3f15') { throw "WinDivert zip SHA-256 $got does not match" }
+          Expand-Archive windivert.zip -DestinationPath $env:RUNNER_TEMP\windivert
+          "WINDIVERT_PATH=$env:RUNNER_TEMP\windivert\WinDivert-2.2.2-A\x64" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Clippy
+        env:
+          CARGO_BUILD_WARNINGS: deny
+        run: cargo clippy --locked --manifest-path helpers/windows-redirect/Cargo.toml --all-targets
+      - run: cargo build --release --locked --manifest-path helpers/windows-redirect/Cargo.toml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-system-helper
+          path: helpers/windows-redirect/target/release/umberwatch-windows-system-helper.exe
+          retention-days: 7
+
+  # The two Sift evidence files are downloaded here and never committed; the test checks their SHA-256.
+  sift-golden:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - name: Download the Sift evidence files
+        run: |
+          dir="$RUNNER_TEMP/sift"
+          mkdir -p "$dir"
+          for f in 198745b96454e578_0 2fc9766c30157916_0; do
+            curl -fsSL -o "$dir/$f" \
+              "https://raw.githubusercontent.com/DavidBellamy/claude-sift-beacon-evidence/$SIFT_COMMIT/$f"
+          done
+          echo "UMBERWATCH_SIFT_DIR=$dir" >> "$GITHUB_ENV"
+      - run: cargo test -p sources --test golden_sift -- --nocapture
+
+  # --offline makes zero network attempts. The privileged `unshare --net` avoids Ubuntu 24.04's
+  # AppArmor limit on `unshare -U`; strace -u runs the test as the normal user (FR-9).
+  offline:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - run: command -v strace || { sudo apt-get update && sudo apt-get install -y strace; }
+      - name: Build the offline test binary and umberwatch
+        run: |
+          cargo test -p cli --test offline --no-run 2>&1 | tee build.txt
+          grep -o 'target/debug/deps/offline-[0-9a-f]*' build.txt | head -n 1 > bin.txt
+          test -s bin.txt
+          cargo build -p cli
+      - name: Offline test with no network, under strace
+        run: |
+          sudo unshare --net strace -f -u "$(id -un)" -e trace=socket,connect,sendto,sendmsg \
+            -o trace.txt "$PWD/$(cat bin.txt)" --exact offline_pipeline_makes_no_lookup
+          # Loopback counts too: Ubuntu's DNS stub listens on 127.0.0.53.
+          if grep -E 'AF_INET6?' trace.txt; then echo "an inet socket was opened"; exit 1; fi
+          if grep -E '/run/systemd/resolve/|nscd' trace.txt; then echo "a resolver was contacted"; exit 1; fi
+      - name: umberwatch scan --offline with no network, under strace
+        run: |
+          home="$(mktemp -d)"
+          sudo unshare --net strace -f -u "$(id -un)" -E HOME="$home" -e trace=socket,connect,sendto,sendmsg \
+            -o scan-trace.txt "$PWD/target/debug/umberwatch" scan --offline
+          if grep -E 'AF_INET6?' scan-trace.txt; then echo "an inet socket was opened"; exit 1; fi
+          if grep -E '/run/systemd/resolve/|nscd' scan-trace.txt; then echo "a resolver was contacted"; exit 1; fi
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: offline-traces
+          path: |
+            trace.txt
+            scan-trace.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The probe page in full headless Chrome builds a real cache; scan must give 3 RequestStored and
+  # 4 NotObservable (tech spec §12). ubuntu-latest ships Google Chrome and Python 3.
+  probe:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - name: Probe cache from Chrome, then the probe test
+        run: |
+          cache="$(tests/fixtures/probe/run.sh "$RUNNER_TEMP/probe-profile")"
+          UMBERWATCH_PROBE_CACHE="$cache" cargo test -p sources --test probe -- --nocapture
+
+  # record --intercept end to end: Electron with the intercept fixture as its app, installed at the
+  # claude-desktop Linux path, driven under a virtual display. sudo for update-ca-certificates.
+  intercept-e2e:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libnss3-tools
+      - name: Electron with the fixture at /usr/lib/claude-desktop
+        run: |
+          npm install --prefix "$RUNNER_TEMP/electron" "electron@$ELECTRON_VERSION"
+          # npm may skip install scripts; run Electron's binary download explicitly.
+          node "$RUNNER_TEMP/electron/node_modules/electron/install.js"
+          sudo cp -r "$RUNNER_TEMP/electron/node_modules/electron/dist" /usr/lib/claude-desktop
+          sudo mv /usr/lib/claude-desktop/electron /usr/lib/claude-desktop/claude-desktop
+          sudo mkdir -p /usr/lib/claude-desktop/resources/app
+          sudo cp tests/fixtures/electron/intercept/* /usr/lib/claude-desktop/resources/app/
+          /usr/lib/claude-desktop/claude-desktop --version
+      - name: End-to-end intercept test
+        run: UMBERWATCH_E2E_ELECTRON=1 xvfb-run -a cargo test -p cli --test intercept_e2e -- --nocapture
+
+  # record --system end to end inside a network namespace. The test runs as root under
+  # `sudo unshare --net` and drives umberwatch as the runner user, which then uses sudo itself.
+  # A dummy interface gives a local non-loopback address (10.99.0.1) so the redirect applies.
+  system-e2e:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - run: sudo apt-get update && sudo apt-get install -y nftables curl libnss3-tools
+      - run: cargo test -p cli --test system_e2e --no-run
+      - name: End-to-end system test in a network namespace
+        run: |
+          test_bin="$(ls -t target/debug/deps/system_e2e-* | grep -v '\.d$' | head -n 1)"
+          user="$(id -un)"
+          sudo unshare --net sh -c "
+            ip link set lo up &&
+            ip link add uw0 type dummy && ip addr add 10.99.0.1/24 dev uw0 && ip link set uw0 up &&
+            UMBERWATCH_E2E_SYSTEM=1 UMBERWATCH_E2E_USER=$user $test_bin --nocapture"
+
+  # Time-boxed fuzzing of the parsers, scheduled or by hand only. Seeds come only from the probe
+  # cache; crash artifacts are kept. fuzz/ is its own workspace.
+  fuzz:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Pinned nightly and cargo-fuzz
+        run: |
+          rustup toolchain install "$FUZZ_NIGHTLY" --profile minimal
+          cargo "+$FUZZ_NIGHTLY" install cargo-fuzz --locked
+      - name: Seeds from the probe cache
+        run: |
+          cache="$(tests/fixtures/probe/run.sh "$RUNNER_TEMP/probe-profile")"
+          mkdir -p fuzz/corpus/simple_entry fuzz/corpus/simple_index
+          cp "$cache"/*_0 fuzz/corpus/simple_entry/
+          cp "$cache"/index-dir/the-real-index fuzz/corpus/simple_index/
+      - name: Fuzz each target for 60 s
+        working-directory: fuzz
+        run: |
+          for t in simple_entry simple_index response_info cache_key blockfile_addr blockfile_entry \
+                   asar_header fuses netlog_load vs_versioninfo; do
+            cargo "+$FUZZ_NIGHTLY" fuzz run --sanitizer none "$t" -- -max_total_time=60
+          done
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts
+          if-no-files-found: ignore
+          retention-days: 30

@@ -1,0 +1,33 @@
+[package]
+name = "windows-redirect"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "PolyForm-Noncommercial-1.0.0"
+publish = false
+description = "Elevated WinDivert helper for `umberwatch record --system` on Windows. Separate exe: its LGPL dependencies never reach the main binary."
+
+# Not a member of the umberwatch workspace: its own lock file and its own deny.toml.
+[workspace]
+
+[[bin]]
+name = "umberwatch-windows-system-helper"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.dependencies]
+windivert = "0.6.0"
+windivert-sys = "0.10.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"
+let_underscore_must_use = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"

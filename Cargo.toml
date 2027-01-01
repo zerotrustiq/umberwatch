@@ -1,0 +1,56 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",
+    "crates/sources",
+    "crates/owner",
+    "crates/record",
+    "crates/intercept",
+    "crates/cli",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "PolyForm-Noncommercial-1.0.0"
+publish = false
+
+[workspace.dependencies]
+core = { path = "crates/core" }
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+clap = { version = "4", features = ["derive"] }
+anstream = "1.0.1"
+anstyle = "1.0.15"
+thiserror = "2"
+url = "2"
+percent-encoding = "2.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+plist = "1.11"
+object = { version = "0.41", default-features = false, features = ["read_core", "pe"] }
+sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk"] }
+httparse = "1.10"
+base64 = "0.22"
+sha2 = "0.10"
+tempfile = "3"
+sources = { path = "crates/sources" }
+record = { path = "crates/record" }
+intercept = { path = "crates/intercept" }
+owner = { path = "crates/owner" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"
+let_underscore_must_use = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"

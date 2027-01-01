@@ -1,0 +1,77 @@
+[package]
+name = "fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "PolyForm-Noncommercial-1.0.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# Kept out of the main workspace; run with `cargo fuzz run <target>` (nightly).
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+record = { path = "../crates/record" }
+sources = { path = "../crates/sources" }
+
+[[bin]]
+name = "vs_versioninfo"
+path = "fuzz_targets/vs_versioninfo.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuses"
+path = "fuzz_targets/fuses.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "netlog_load"
+path = "fuzz_targets/netlog_load.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "asar_header"
+path = "fuzz_targets/asar_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "simple_entry"
+path = "fuzz_targets/simple_entry.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "simple_index"
+path = "fuzz_targets/simple_index.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "response_info"
+path = "fuzz_targets/response_info.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "cache_key"
+path = "fuzz_targets/cache_key.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "blockfile_addr"
+path = "fuzz_targets/blockfile_addr.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "blockfile_entry"
+path = "fuzz_targets/blockfile_entry.rs"
+test = false
+doc = false

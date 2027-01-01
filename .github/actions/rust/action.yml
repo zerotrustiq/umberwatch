@@ -1,0 +1,15 @@
+name: Rust toolchain and cache
+description: Install the toolchain pinned in rust-toolchain.toml, then restore the cargo cache.
+inputs:
+  workspaces:
+    description: Cargo workspaces for rust-cache, as "path -> target".
+    default: ". -> target"
+runs:
+  using: composite
+  steps:
+    # With no argument, rustup installs the toolchain named in rust-toolchain.toml.
+    - shell: bash
+      run: rustup toolchain install && rustc --version
+    - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      with:
+        workspaces: ${{ inputs.workspaces }}

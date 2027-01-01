@@ -1,0 +1,32 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "umberwatch"
+path = "src/main.rs"
+
+[dependencies]
+anstream.workspace = true
+anstyle.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+core.workspace = true
+intercept.workspace = true
+owner.workspace = true
+record.workspace = true
+serde_json.workspace = true
+sources.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+chrono.workspace = true
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+tempfile.workspace = true

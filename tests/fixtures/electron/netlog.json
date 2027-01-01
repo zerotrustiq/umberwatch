@@ -1,0 +1,14 @@
+{"constants":{"logFormatVersion": 1, "clientInfo": {"name": "Electron"}, "logEventTypes": {"REQUEST_ALIVE": 1, "URL_REQUEST_START_JOB": 2, "HTTP_TRANSACTION_SEND_REQUEST_HEADERS": 3, "HTTP_TRANSACTION_SEND_REQUEST_BODY": 4, "HTTP_STREAM_REQUEST_BOUND_TO_JOB": 5, "SOCKET_POOL_BOUND_TO_SOCKET": 6, "SSL_CONNECT": 7, "SSL_SOCKET_BYTES_SENT": 9}, "logEventPhase": {"PHASE_NONE": 0, "PHASE_BEGIN": 1, "PHASE_END": 2}, "logSourceType": {"NONE": 0, "URL_REQUEST": 1, "SOCKET": 2, "HTTP_STREAM_JOB": 3}, "timeTickOffset": "1767225600000"},
+"events": [
+{"phase": 1, "source": {"id": 900, "start_time": "1000", "type": 2}, "time": "1001", "type": 7},
+{"phase": 1, "source": {"id": 1, "start_time": "1000", "type": 1}, "time": "1002", "type": 1},
+{"phase": 1, "source": {"id": 1, "start_time": "1000", "type": 1}, "time": "1003", "type": 2, "params": {"method": "POST", "url": "https://fixture.test/net-request", "load_flags": 0, "upload_id": "0"}},
+{"phase": 0, "source": {"id": 1, "start_time": "1000", "type": 1}, "time": "1004", "type": 5, "params": {"source_dependency": {"id": 800, "type": 3}}},
+{"phase": 0, "source": {"id": 800, "start_time": "1000", "type": 3}, "time": "1005", "type": 6, "params": {"source_dependency": {"id": 900, "type": 2}}},
+{"phase": 0, "source": {"id": 1, "start_time": "1000", "type": 1}, "time": "1006", "type": 3, "params": {"line": "POST /net-request HTTP/1.1\r\n", "headers": ["Host: fixture.test", "Content-Type: application/json", "Content-Length: 22"]}},
+{"phase": 0, "source": {"id": 1, "start_time": "1000", "type": 1}, "time": "1007", "type": 4, "params": {"did_merge": false, "is_chunked": false, "length": 22}},
+{"phase": 0, "source": {"id": 900, "start_time": "1000", "type": 2}, "time": "1008", "type": 9, "params": {"byte_count": 102, "bytes": "UE9TVCAvbmV0LXJlcXVlc3QgSFRUUC8xLjENCkhvc3Q6IGZpeHR1cmUudGVzdA0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQpDb250ZW50LUxlbmd0aDogMjINCg0K"}},
+{"phase": 0, "source": {"id": 900, "start_time": "1000", "type": 2}, "time": "1009", "type": 9, "params": {"byte_count": 22, "bytes": "eyJ2aWEiOiJlbGVjdHJvbi1uZXQifQ=="}},
+{"phase": 2, "source": {"id": 1, "start_time": "1000", "type": 1}, "time": "1010", "type": 1}
+],
+"polledData":{}}
