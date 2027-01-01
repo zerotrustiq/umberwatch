@@ -261,7 +261,7 @@ checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
 name = "cli"
-version = "0.0.0"
+version = "0.1.1"
 dependencies = [
  "anstream",
  "anstyle",
@@ -287,7 +287,7 @@ checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 
 [[package]]
 name = "core"
-version = "0.0.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "percent-encoding",
@@ -865,7 +865,7 @@ dependencies = [
 
 [[package]]
 name = "intercept"
-version = "0.0.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -1186,7 +1186,7 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
 name = "owner"
-version = "0.0.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "core",
@@ -1354,7 +1354,7 @@ dependencies = [
 
 [[package]]
 name = "record"
-version = "0.0.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -1659,7 +1659,7 @@ dependencies = [
 
 [[package]]
 name = "sources"
-version = "0.0.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "core",
