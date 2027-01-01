@@ -1,4 +1,4 @@
-# Port of .circleci/config.yml (kept). Free GitHub-hosted runners; no secrets, no network traffic
+# Free GitHub-hosted runners; no secrets, no network traffic
 # beyond downloads of tools, crates and the test inputs named below.
 name: ci
 

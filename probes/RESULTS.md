@@ -103,7 +103,7 @@ Launch waits until every line below is checked. Status on 1 Jan 2027: not passed
 
 - [ ] All P0 checks for this release pass in CI on macOS, Windows and Linux: fmt, clippy with warnings denied, tests, `cargo deny`.
 - [ ] Seeded-secret test passes (`crates/cli/tests/redaction_seeded.rs`).
-- [ ] Offline job passes (CircleCI `offline`: no inet socket, no resolver connect).
+- [ ] Offline job passes (GitHub Actions `offline` job: no inet socket, no resolver connect).
 - [ ] Record cross-check above passes for 3 apps on 3 OSes (where each app exists).
 - [ ] Record runs for 3 apps on 3 OSes, plus the manual macOS and Windows probe runs, logged in this file.
 - [ ] NFR-8 neutral-wording review of terminal, Markdown and JSON output: facts only (what, to whom, when); no "clean", "safe" or "nothing was sent"; no blame words.
