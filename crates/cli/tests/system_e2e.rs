@@ -212,7 +212,15 @@ fn record_system_end_to_end() {
     let mut own = RootCertStore::empty();
     own.add(fixture_ca.clone()).unwrap();
     assert!(!post(own.clone(), "/own-ca"));
-    if !post(own, "/own-ca") {
+    // The pass-through mark lands when the proxy sees the failed handshake end, so retry briefly.
+    let retried = (0..5).any(|_| {
+        let ok = post(own.clone(), "/own-ca");
+        if !ok {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        ok
+    });
+    if !retried {
         // Stop the session so its report (passed-through hosts, relay notes) shows why.
         child.stdin.take().unwrap().write_all(b"\n").unwrap();
         out.read_to_string(&mut text).unwrap();
