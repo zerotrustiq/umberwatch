@@ -387,6 +387,12 @@ fn scan_sources_hold_no_seeded_secret() {
     let root = home.join("apps/claude");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join("main.js"), b"seedfilebody-1").unwrap();
+    std::fs::create_dir_all(root.join("resources")).unwrap();
+    std::fs::write(
+        root.join("resources/app.asar"),
+        asar(b"fetch('https://api.seedhost.test/v1')"),
+    )
+    .unwrap();
     let installed = Install {
         kind: InstallKind::Dir,
         root: root.clone(),
@@ -397,25 +403,35 @@ fn scan_sources_hold_no_seeded_secret() {
     let sigs = Signatures::embedded().unwrap();
     let platform = core_lib::platform::current();
     let base = home.join(".umberwatch");
-    let mut check = install::check(&installed, Some("1.0"), "claude-desktop", &sigs);
+    let (mut check, hosts) = install::check_hosts(&installed, Some("1.0"), "claude-desktop", &sigs);
     install::changes::check(
         &installed,
         Some("1.0"),
         "claude-desktop",
         &platform,
         &base,
+        hosts,
         &mut check,
     );
     std::fs::write(root.join("main.js"), b"seedfilebody-2").unwrap();
+    // A host label shaped like an ID: the host list is public, the ID in it is not.
+    let id_host = "https://5eed0000-aaaa-4bbb-8ccc-0123456789ab.seedhost.test";
+    std::fs::write(
+        root.join("resources/app.asar"),
+        asar(format!("'https://api.seedhost.test/v1';'{id_host}'").as_bytes()),
+    )
+    .unwrap();
+    let (_, hosts) = install::check_hosts(&installed, Some("1.1"), "claude-desktop", &sigs);
     install::changes::check(
         &installed,
         Some("1.1"),
         "claude-desktop",
         &platform,
         &base,
+        hosts,
         &mut check,
     );
-    assert_eq!(check.findings.len(), 1);
+    assert_eq!(check.findings.len(), 2);
 
     let redacted = report(Capture {
         sigs: &sigs,
@@ -442,6 +458,7 @@ fn scan_sources_hold_no_seeded_secret() {
             "seedcachecookie",
             "10.9.8.7",
             "seedfilebody",
+            "5eed0000-aaaa-4bbb-8ccc-0123456789ab",
         ] {
             assert!(!text.contains(seed), "{name} holds {seed}");
         }
@@ -449,6 +466,7 @@ fn scan_sources_hold_no_seeded_secret() {
     let (_, md) = &outputs[0];
     assert!(md.contains("[sift-pageview]"), "{md}");
     assert!(md.contains("[install-change]"), "{md}");
+    assert!(md.contains("[code-host-change]"), "{md}");
 }
 
 /// Intercept (Phase 6 Task 5.3): an h2 capture with lowercase secret headers, a trailer carrying a

@@ -4,6 +4,7 @@ pub mod asar;
 pub mod changes;
 pub mod codex;
 pub mod entropy;
+pub mod hosts;
 pub mod integrity;
 pub mod trace;
 pub mod walk;
@@ -23,6 +24,7 @@ use core_lib::{Coverage, Evidence, Field, FieldKind, Finding, Redactable, SigId,
 
 use crate::discover::{APPIMAGE_PACKED, Install};
 use asar::{AsarError, Header};
+use hosts::{Hosts, MAX_HOSTS, Tap};
 use integrity::Table;
 
 /// Bytes read per step of the code-string scan. `ion-dist.asar` is about 186 MB, so it is never loaded whole.
@@ -56,6 +58,24 @@ pub fn check(install: &Install, version: Option<&str>, app: &str, sigs: &Signatu
     check_with(install, version, app, sigs, CHUNK)
 }
 
+/// `check` that also lists the hosts in the app's code, for the install snapshot. None when the list
+/// is not complete: an archive or folder was skipped, or there were more than `MAX_HOSTS`.
+pub fn check_hosts(
+    install: &Install,
+    version: Option<&str>,
+    app: &str,
+    sigs: &Signatures,
+) -> (Check, Option<Vec<String>>) {
+    let mut hosts = Hosts::default();
+    let mut check = run(install, version, app, sigs, CHUNK, Some(&mut hosts));
+    if hosts.cut {
+        check.coverage.cannot_see.push(format!(
+            "hosts in code: more than {MAX_HOSTS}, so the list is not kept or compared"
+        ));
+    }
+    (check, hosts.into_list())
+}
+
 /// `check` with the scan step size given, so tests can split a string across two steps.
 pub fn check_with(
     install: &Install,
@@ -64,11 +84,23 @@ pub fn check_with(
     sigs: &Signatures,
     chunk: usize,
 ) -> Check {
+    run(install, version, app, sigs, chunk, None)
+}
+
+fn run(
+    install: &Install,
+    version: Option<&str>,
+    app: &str,
+    sigs: &Signatures,
+    chunk: usize,
+    mut hosts: Option<&mut Hosts>,
+) -> Check {
     let mut coverage = Coverage::empty(SourceKind::Install);
     let mut notes = Vec::new();
     let mut findings = Vec::new();
     if install.packed() {
         coverage.cannot_see.push(APPIMAGE_PACKED.to_owned());
+        skip(&mut hosts);
         return Check {
             coverage,
             notes,
@@ -77,6 +109,9 @@ pub fn check_with(
     }
     let resources = install.resources();
     let (archives, skipped) = asar::list_archives(&resources);
+    if !skipped.is_empty() {
+        skip(&mut hosts);
+    }
     coverage.cannot_see.extend(skipped);
     if archives.is_empty() {
         coverage.not_present.push(resources.clone());
@@ -97,9 +132,10 @@ pub fn check_with(
             .unwrap_or(archive)
             .to_string_lossy()
             .replace('\\', "/");
-        let (header, counts) = match scan(archive, &strings, chunk) {
+        let (header, counts) = match scan(archive, &strings, chunk, hosts.as_deref_mut()) {
             Ok(done) => done,
             Err(e) => {
+                skip(&mut hosts);
                 coverage.cannot_see.push(format!("{rel}: skipped, {e}"));
                 continue;
             }
@@ -146,13 +182,38 @@ pub fn check_with(
     }
 }
 
-/// Parse the header, then count each string in the packed bytes after it.
-fn scan(archive: &Path, strings: &[String], chunk: usize) -> Result<(Header, Vec<u64>), AsarError> {
+fn skip(hosts: &mut Option<&mut Hosts>) {
+    if let Some(h) = hosts {
+        h.skipped = true;
+    }
+}
+
+/// Parse the header, then count each string in the packed bytes after it, passing them to `hosts`.
+fn scan(
+    archive: &Path,
+    strings: &[String],
+    chunk: usize,
+    hosts: Option<&mut Hosts>,
+) -> Result<(Header, Vec<u64>), AsarError> {
     let mut file = File::open(archive)?;
     let header = Header::read(&mut file)?;
     file.seek(SeekFrom::Start(header.data_start))?;
-    let packed = header.file_len.saturating_sub(header.data_start);
-    let counts = count_strings(file.take(packed), strings, chunk)?;
+    let packed = file.take(header.file_len.saturating_sub(header.data_start));
+    let counts = match hosts {
+        Some(hosts) => {
+            let counts = count_strings(
+                Tap {
+                    inner: packed,
+                    hosts: &mut *hosts,
+                },
+                strings,
+                chunk,
+            )?;
+            hosts.finish();
+            counts
+        }
+        None => count_strings(packed, strings, chunk)?,
+    };
     Ok((header, counts))
 }
 

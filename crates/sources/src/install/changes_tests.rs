@@ -53,6 +53,7 @@ fn run(root: &Path, base: &Path, version: &str, taken: &str) -> Check {
         "app",
         &platform,
         base,
+        Some(Vec::new()),
         taken,
         &mut c,
     );
@@ -109,7 +110,13 @@ fn baseline_no_change_change_damaged_and_upgrade() {
     assert_eq!(c.notes, ["Baseline saved, changes show from the next scan"]);
 
     let c = run(&root, &base, "1.0", "20270101T000001Z");
-    assert_eq!(c.notes, ["Install: no changes since 2027-01-01"]);
+    assert_eq!(
+        c.notes,
+        [
+            "Install: no changes since 2027-01-01",
+            "Hosts in code: none added or removed since 2027-01-01"
+        ]
+    );
     assert!(c.findings.is_empty());
 
     std::fs::write(root.join("app.js"), "changed").unwrap();

@@ -1,14 +1,15 @@
 //! Install snapshots: `~/.umberwatch/snapshots/<app>/<version>-<time>.json`, written through the
 //! shared atomic writer, and the diff against the newest earlier snapshot.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
 use crate::{CoreError, Platform, store};
 
-pub const SCHEMA: u32 = 1;
+/// Schema 2 added `hosts`. Schema 1 snapshots are still read, with no host list.
+pub const SCHEMA: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileRecord {
@@ -34,6 +35,10 @@ pub struct Snapshot {
     /// `%Y%m%dT%H%M%SZ`, also the end of the file name.
     pub taken: String,
     pub files: Vec<FileRecord>,
+    /// Hosts from `https://` addresses in the app's asar archives, sorted. None when the list was not
+    /// complete, and in schema 1 snapshots, which had no list.
+    #[serde(default)]
+    pub hosts: Option<Vec<String>>,
 }
 
 #[derive(Debug)]
@@ -49,6 +54,13 @@ pub struct Diff<'a> {
     pub new: Vec<&'a FileRecord>,
     pub changed: Vec<&'a FileRecord>,
     pub removed: Vec<&'a FileRecord>,
+}
+
+/// Hosts in the new list and not the old one, and the reverse, both sorted.
+#[derive(Debug, Default)]
+pub struct HostDiff<'a> {
+    pub added: Vec<&'a str>,
+    pub removed: Vec<&'a str>,
 }
 
 impl Diff<'_> {
@@ -109,7 +121,7 @@ pub fn newest(base: &Path, app: &str) -> Previous {
         .map_err(|e| e.to_string())
         .and_then(|b| serde_json::from_slice::<Snapshot>(&b).map_err(|e| e.to_string()));
     match parsed {
-        Ok(s) if s.schema == SCHEMA && s.app == app => Previous::Found(Box::new(s)),
+        Ok(s) if (1..=SCHEMA).contains(&s.schema) && s.app == app => Previous::Found(Box::new(s)),
         Ok(s) => Previous::Damaged(format!("unknown schema {} or another app", s.schema)),
         Err(e) => Previous::Damaged(e),
     }
@@ -138,4 +150,13 @@ pub fn diff<'a>(old: &'a Snapshot, new: &'a Snapshot) -> Diff<'a> {
         .map(|(_, f)| *f)
         .collect();
     d
+}
+
+pub fn host_diff<'a>(old: &'a [String], new: &'a [String]) -> HostDiff<'a> {
+    let before: BTreeSet<&str> = old.iter().map(String::as_str).collect();
+    let after: BTreeSet<&str> = new.iter().map(String::as_str).collect();
+    HostDiff {
+        added: after.difference(&before).copied().collect(),
+        removed: before.difference(&after).copied().collect(),
+    }
 }

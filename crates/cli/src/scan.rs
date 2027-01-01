@@ -105,8 +105,8 @@ fn scan_app(
     let mut other_coverage = vec![found.coverage.clone(), block.coverage];
     let mut local = Vec::new();
     if let Some(inst) = &found.install {
-        let mut check = install::check(inst, version, &app.id, sigs);
-        install::changes::check(inst, version, &app.id, platform, base, &mut check);
+        let (mut check, hosts) = install::check_hosts(inst, version, &app.id, sigs);
+        install::changes::check(inst, version, &app.id, platform, base, hosts, &mut check);
         local.push(check);
         other_coverage.push(fuses::read(inst).1);
     }

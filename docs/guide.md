@@ -16,7 +16,7 @@ Scan does not start or stop any app. It reads:
 - for Claude Desktop, the Umber Finch records in its data folder (`umber-finch.json`, `umber-finch-2.json`, `umber-finch-3.json`), which show how far that device check got. Only each file's size and modified date are read, never its contents;
 - for Claude Desktop, its `main.log` files, for the `[umber-finch] worker forked` line the app writes when that module starts, and the app versions started. Only times, counts and version numbers are reported, never other log text. When the logs cover a version that shipped the module and show other helpers starting but not this one, the report says no evidence was found for those dates only;
 - for Claude Desktop, its Local Storage (`Local Storage/leveldb` in the data folder), for the two Glistening Summit values: `cai_glistening_summit.next` (the check started) and `cai_glistening_summit.last` (it prepared a report, single sign-on logins only). The files are read from a copy. Only the times in the values are reported, never the values, which can hold your account ID. Neither value shows the server accepted a report;
-- a snapshot of the install folder (path, size and SHA-256 of every file), compared with the one from your last scan. The first scan saves a baseline. Snapshots are kept in `~/.umberwatch/snapshots/<app>/`.
+- a snapshot of the install folder (path, size and SHA-256 of every file), compared with the one from your last scan. It also keeps the list of web hosts (`https://<host>`) found in the app's asar archives. The first scan saves a baseline. Snapshots are kept in `~/.umberwatch/snapshots/<app>/`.
 
 Options: `--offline` (no DNS or certificate lookups).
 
@@ -106,4 +106,4 @@ The report shows one `sift-pageview` finding, evidence "request stored in the ca
 In December 2026 Claude Desktop for Windows shipped a file, `umber-finch.bin`, that later builds removed. A version number alone did not show it. To catch a change like this:
 
 1. Run `umberwatch scan claude-desktop` once to save a baseline.
-2. After the next update, run it again. New, changed and removed files are listed in one "install change" finding. A new high-entropy file carries the label "encrypted-looking (high entropy, hint only)".
+2. After the next update, run it again. New, changed and removed files are listed in one "install change" finding. A new high-entropy file carries the label "encrypted-looking (high entropy, hint only)". Hosts added to or removed from the app's code are listed in a "code host change" finding, with the two versions and dates compared. A host in the code does not show the app contacted it. A snapshot saved by an umberwatch version before this list existed has no hosts, so hosts are compared from the next scan.
